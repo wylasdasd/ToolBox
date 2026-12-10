@@ -38,14 +38,14 @@
 
 | 层 | 放什么 | 不放什么 |
 |:---|:---|:---|
-| `ToolBox.Tools/` | `static *Service`、`*Result` record、`ToolResult<T>` | UI/MudBlazor/平台API |
+| `ToolBox.Tools/` | `static *Service`、`*Result` record、`CommonHelp.Result<T>` | UI/MudBlazor/平台API |
 | `Shared/Services/` | `I*` 接口、DTO、平台无关服务 | MAUI/浏览器专属API |
 | `Shared/Components/` | `.razor` + 同目录 `*VM.cs`（**仅交互**） | 算法/解析/转换 |
 | `ToolBox/Services/` | MAUI 平台实装 | Web逻辑 |
 | `Web.Client/Services/` | WASM 实装 / `Unsupported*` stub | MAUI逻辑 |
 | `CommonHelp/` | 跨项目通用工具库 | 新功能优先放 `ToolBox.Tools` |
 
-**VM vs Tools**：VM 只做交互编排（绑定、状态清理 `ErrorMessage=null`、防重入 `if(IsBusy)return`、格式化展示、计算属性）；核心算法（`JsonDocument.Parse`、Base64 编解码、正则、子网掩码计算等解析/转换/校验/计算）必须下沉 `ToolBox.Tools`。流程：`用户点击 → VM命令 → Tools.*Service / I*平台服务 → ToolResult → VM更新绑定 → .razor渲染`
+**VM vs Tools**：VM 只做交互编排（绑定、状态清理 `ErrorMessage=null`、防重入 `if(IsBusy)return`、格式化展示、计算属性）；核心算法（`JsonDocument.Parse`、Base64 编解码、正则、子网掩码计算等解析/转换/校验/计算）必须下沉 `ToolBox.Tools`。流程：`用户点击 → VM命令 → Tools.*Service / I*平台服务 → Result<T> → VM更新绑定 → .razor渲染`
 
 ## 核心约定
 
@@ -68,12 +68,12 @@
 - `{Page}.razor` 与 `{Page}VM.cs` 必须**同一文件夹**，VM 文件名以 `VM.cs` 结尾；VM 继承 `ViewModelBase`
 - Razor 通过 `@inherits MvvmComponentBase<{Page}VM>` 绑定，视图中统一用 `ViewModel` 访问；**禁止**在 `.razor` 写 `@code` 业务逻辑，用户入口是 VM 的公开 `void`/`Task` 方法
 - 平台能力构造函数注入 `I*`，存 `private readonly`，不暴露为绑定属性
-- 错误/提示：`ErrorMessage`（`string?`，`private set`）；按 `ToolResult<T>.Success` 分支赋值，视图用 `MudAlert` 条件渲染
+- 错误/提示：`ErrorMessage`（`string?`，`private set`）；按 `CommonHelp.Result<T>.IsSuccess` 分支赋值，视图用 `MudAlert` 条件渲染
 
 ## ToolBox.Tools 服务
 
 - `public static class {Feature}Service`，按领域分子目录（`Format/`、`Encoding/`、`Network/` 等）；结果用 `sealed record`，单独 `{Feature}Result.cs` 或与 Service 同文件
-- 对外返回 `ToolResult<T>`：成功 `Ok(value)`，失败 `Fail("用户可读中文说明")`；Service 内 `try/catch`，不抛异常到 UI 层
+- 对外返回 `CommonHelp.Result<T>`：成功 `Ok(value)`，失败 `Fail("用户可读中文说明")`；Service 内 `try/catch`，不抛异常到 UI 层
 
 ## Razor 页面
 

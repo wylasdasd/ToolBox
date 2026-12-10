@@ -110,7 +110,9 @@ public sealed class CursorCloudAgentChatService(IHttpService httpService)
 
         var runId = JsonElementHelp.TryGetObject(root, "run", out var run)
             ? JsonElementHelp.GetString(run, "id")
-            : JsonElementHelp.GetString(agent, "latestRunId");
+            : null;
+        if (string.IsNullOrWhiteSpace(runId))
+            runId = JsonElementHelp.GetString(agent, "latestRunId");
 
         if (string.IsNullOrWhiteSpace(runId))
             throw new InvalidOperationException("Cursor 创建 Agent 失败：响应缺少 run.id。");

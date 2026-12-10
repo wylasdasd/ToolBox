@@ -36,6 +36,6 @@ public class UuidGeneratorVM : ViewModelBase
     public void GenerateUuids()
     {
         var result = RandomHelp.GenerateUuids(Count, IncludeHyphens, UpperCase);
-        GeneratedUuids = result.Value!.Output;
+        GeneratedUuids = result.IsSuccess ? result.Value?.Output ?? string.Empty : string.Empty;
     }
 }
