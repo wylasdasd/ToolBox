@@ -3,7 +3,8 @@ using System.Text;
 namespace CommonHelp;
 
 /// <summary>
-/// 文本符号归一化工具：支持全角/半角字符与中英文标点之间的转换。
+/// 功能职责：全角/半角字符与中英文标点互转。不保证可逆。
+/// 方法群组：转半角/英文标点、转全角/中文标点。
 /// </summary>
 public static class TextNormalizeHelp
 {
@@ -24,10 +25,11 @@ public static class TextNormalizeHelp
     };
 
     /// <summary>
-    /// 先 FormKC 归一化（全角转半角），再把常见中文标点映射为英文标点。
+    /// 功能作用：先 FormKC 归一化（全角转半角），再把常见中文标点映射为英文标点。
     /// </summary>
     /// <param name="text">待处理文本。</param>
     /// <param name="removeSpaces">是否去掉空格（不影响换行）。</param>
+    /// <returns>归一化后的文本；空输入返回空串。</returns>
     public static string NormalizeSymbolsToAscii(string? text, bool removeSpaces = false)
     {
         if (string.IsNullOrEmpty(text))
@@ -67,13 +69,11 @@ public static class TextNormalizeHelp
     }
 
     /// <summary>
-    /// 将 ASCII 可打印字符转为全角字符，并将常见英文标点映射为中文标点。
+    /// 功能作用：把 ASCII 可打印字符转为全角，并把常见英文标点映射为中文标点。格式转换，不保证可逆。
     /// </summary>
-    /// <remarks>
-    /// 这是格式转换，不保证可逆；例如英文双引号统一转换为左双引号，短横线统一转换为破折号。
-    /// </remarks>
     /// <param name="text">待处理文本。</param>
-    /// <param name="convertSpaces">是否将普通空格转换为全角空格。</param>
+    /// <param name="convertSpaces">是否将普通空格转为全角空格。</param>
+    /// <returns>全角文本；空输入返回空串。</returns>
     public static string NormalizeSymbolsToFullWidth(string? text, bool convertSpaces = false)
     {
         if (string.IsNullOrEmpty(text))

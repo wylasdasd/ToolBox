@@ -1,0 +1,116 @@
+﻿@using SkiaSharp
+@using SkiaSharp.Views.Blazor
+@using System.Text
+
+x刻度单位数字
+<input @bind:event="oninput" @bind="DigitalUnitX" />
+y刻度单位数字
+<input @bind:event="oninput" @bind="DigitalUnitY" />
+x刻度间隔单位
+<input @bind:event="oninput" @bind="tickSpacingX" />
+y刻度间隔单位
+<input @bind:event="oninput" @bind="tickSpacingY" />
+<button class="btn btn-primary" @onclick="更新">更新</button>
+<button class="btn btn-primary" @onclick="左移">左移</button>
+<button class="btn btn-primary" @onclick="右移">右移</button>
+<button class="btn btn-primary" @onclick="上移">上移</button>
+<button class="btn btn-primary" @onclick="下移">下移</button>
+<div tabindex="0" style="border: 1px solid black;@canvasStyle;"
+@ref="DivRef"
+
+>
+    <style>
+        /* 定义一个类，用于清除按钮样式 */
+        .unstyled-button {
+        all: unset; /* 重置所有继承的或默认的 CSS 属性 */
+        box-sizing: border-box; /* 保持常用的盒模型行为 */
+        cursor: pointer; /* 保持鼠标指针为手形，表示可点击 */
+        /* 额外添加一些你可能还想保留的特性 */
+        display: inline-block; /* 或 block，根据需要 */
+        text-align: center; /* 保持文本居中 */
+        white-space: nowrap; /* 防止文本换行 */
+        }
+
+        /* 如果你还想移除聚焦时的外边框 */
+        .unstyled-button:focus {
+        outline: none;
+        }
+
+    </style>
+    <button class="unstyled-button" 
+    @onfocus="OnButtonFocus"
+            @onkeydown="onkeydown"
+            @onmousedown="onmousedown">
+        <SKCanvasView OnPaintSurface="OnPaintSurface"
+        @onmousemove="Onmousemove" 
+        @onclick="OnClickImg"
+        @onmouseleave="Onmouseleave"
+        @onmouseover="Onmouseover"
+        @onwheel="Onmousewheel"
+ 
+        @ref="canvasView"
+        style=@canvasStyle />
+    </button>
+
+</div>
+<p>
+    ScreenX = @ScreenX;
+    ScreenY = @ScreenY;
+    ClientX = @ClientX;
+    ClientY = @ClientY;
+    OffsetX = @OffsetX;
+    OffsetY = @OffsetY;
+    PageX = @PageX;
+    PageY = @PageY;
+    MovementX = @MovementX;
+    MovementY = @MovementY;
+    @IsSelect
+</p>
+输入
+@* <input @ref="inputRef" @oninput="oninput"  @onblur="OnButtonBlur" @bind:event="oninput" @bind="input" /> *@
+<input @ref="inputRef" @oninput="oninput" onkeydown="@onkeydown" @onblur="OnButtonBlur" @bind="input" />
+@code {
+
+    private ElementReference DivRef;
+    private ElementReference inputRef;
+    private string input;
+    public void OnButtonFocus(FocusEventArgs e)
+    {
+        IsSelect = true;
+        inputRef.FocusAsync();
+    }
+    public void OnButtonBlur(FocusEventArgs e)
+    {
+        IsSelect = false;
+
+    }
+
+    bool IsSelect = false;
+
+    private StringBuilder Text { get; set; } = new StringBuilder("");
+    public void onkeydown(KeyboardEventArgs e)
+    {
+        if (e.CtrlKey)
+        {
+            
+        
+        }
+        return;
+        Text.Append(e.Key);
+        canvasView.Invalidate();
+
+    }
+
+    public void oninput(ChangeEventArgs e)
+    {
+        Text.Clear();
+        Text.Append(e.Value);
+        canvasView.Invalidate();
+
+    }
+
+    public void onmousedown(MouseEventArgs e)
+    {
+
+    }
+}

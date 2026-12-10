@@ -3,17 +3,18 @@ using System.Globalization;
 namespace CommonHelp;
 
 /// <summary>
-/// 支持的数据类型定义：类型 Id、展示标签、字节宽度与是否浮点。
+/// 功能职责：数据类型定义（Id、展示标签、字节宽度、是否浮点）。
 /// </summary>
 public sealed record EndianHexDataType(string Id, string Label, int ByteSize, bool IsFloat);
 
 /// <summary>
-/// 数值/字节序换算结果：Hex（空格分隔）、二进制（每字节 8 位）与十进制展示。
+/// 功能职责：端序换算结果（空格分隔 Hex、每字节 8 位二进制、十进制）。
 /// </summary>
 public sealed record EndianHexResult(string HexOutput, string BinaryOutput, string DecimalOutput);
 
 /// <summary>
-/// 数值与十六进制字节互转工具：支持 int8–uint64、float32/float64 十种类型与大端/小端字节序。
+/// 功能职责：数值与十六进制字节互转。支持 int8–uint64、float32/float64 与大端/小端。不负责文件 I/O。
+/// 方法群组：数值转 Hex、Hex 转数值。
 /// </summary>
 public static class EndianHexHelp
 {
@@ -33,8 +34,13 @@ public static class EndianHexHelp
     ];
 
     /// <summary>
-    /// 数值转 Hex 字节：inputIsHex 为 true 时直接解析 Hex 输入，否则按十进制数值编码；同时输出二进制与按目标类型解码的十进制。
+    /// 功能作用：数值转 Hex 字节；inputIsHex 为 true 时直接解析 Hex。同时输出二进制与按目标类型解码的十进制。
     /// </summary>
+    /// <param name="input">十进制或 Hex 文本。</param>
+    /// <param name="dataTypeId">类型 Id；未知回退 int32。</param>
+    /// <param name="bigEndian">是否大端。</param>
+    /// <param name="inputIsHex">输入是否已是 Hex。</param>
+    /// <returns>成功时携带三种展示；解析失败则 Fail。</returns>
     public static Result<EndianHexResult> ConvertValueToHex(
         string? input, string? dataTypeId, bool bigEndian, bool inputIsHex)
     {
@@ -54,8 +60,12 @@ public static class EndianHexHelp
     }
 
     /// <summary>
-    /// Hex 字节转十进制：解析指定长度的 Hex 输入，按目标类型与端序解码为数值字符串。
+    /// 功能作用：Hex 字节转十进制；按目标类型与端序解码。
     /// </summary>
+    /// <param name="input">Hex 文本。</param>
+    /// <param name="dataTypeId">类型 Id；未知回退 int32。</param>
+    /// <param name="bigEndian">是否大端。</param>
+    /// <returns>成功时携带三种展示；解析失败则 Fail。</returns>
     public static Result<EndianHexResult> ConvertHexToValue(string? input, string? dataTypeId, bool bigEndian)
     {
         var type = ResolveDataType(dataTypeId);
@@ -82,8 +92,30 @@ public static class EndianHexHelp
     private static EndianHexResult BuildResult(byte[] bytes, EndianHexDataType type, bool bigEndian) =>
         new(
             EncodingHelp.FormatHexBytes(bytes),
-            string.Join(" ", bytes.Select(b => Convert.ToString(b, 2).PadLeft(8, '0'))),
+            FormatBytesBinary(bytes),
             DecodeBytes(bytes, type, bigEndian));
+
+    private static string FormatBytesBinary(byte[] bytes)
+    {
+        if (bytes.Length == 0)
+            return string.Empty;
+
+        return string.Create(bytes.Length * 9 - 1, bytes, static (span, src) =>
+        {
+            for (var i = 0; i < src.Length; i++)
+            {
+                if (i > 0)
+                    span[i * 9 - 1] = ' ';
+
+                var b = src[i];
+                var baseIdx = i * 9;
+                for (var bit = 0; bit < 8; bit++)
+                {
+                    span[baseIdx + bit] = ((b >> (7 - bit)) & 1) != 0 ? '1' : '0';
+                }
+            }
+        });
+    }
 
     /// <summary>
     /// 十进制字符串按目标类型编码为字节序列（按端序排列）。
@@ -95,14 +127,14 @@ public static class EndianHexHelp
         {
             "int8" => [(byte)sbyte.Parse(text, CultureInfo.InvariantCulture)],
             "uint8" => [byte.Parse(text, CultureInfo.InvariantCulture)],
-            "int16" => Int16ToBytes(short.Parse(text, CultureInfo.InvariantCulture), bigEndian),
-            "uint16" => UInt16ToBytes(ushort.Parse(text, CultureInfo.InvariantCulture), bigEndian),
-            "int32" => Int32ToBytes(int.Parse(text, CultureInfo.InvariantCulture), bigEndian),
-            "uint32" => UInt32ToBytes(uint.Parse(text, CultureInfo.InvariantCulture), bigEndian),
-            "int64" => Int64ToBytes(long.Parse(text, CultureInfo.InvariantCulture), bigEndian),
-            "uint64" => UInt64ToBytes(ulong.Parse(text, CultureInfo.InvariantCulture), bigEndian),
-            "float32" => FloatToBytes(float.Parse(text, CultureInfo.InvariantCulture), bigEndian),
-            "float64" => DoubleToBytes(double.Parse(text, CultureInfo.InvariantCulture), bigEndian),
+            "int16" => ToOrderedBytes(BitConverter.GetBytes(short.Parse(text, CultureInfo.InvariantCulture)), bigEndian),
+            "uint16" => ToOrderedBytes(BitConverter.GetBytes(ushort.Parse(text, CultureInfo.InvariantCulture)), bigEndian),
+            "int32" => ToOrderedBytes(BitConverter.GetBytes(int.Parse(text, CultureInfo.InvariantCulture)), bigEndian),
+            "uint32" => ToOrderedBytes(BitConverter.GetBytes(uint.Parse(text, CultureInfo.InvariantCulture)), bigEndian),
+            "int64" => ToOrderedBytes(BitConverter.GetBytes(long.Parse(text, CultureInfo.InvariantCulture)), bigEndian),
+            "uint64" => ToOrderedBytes(BitConverter.GetBytes(ulong.Parse(text, CultureInfo.InvariantCulture)), bigEndian),
+            "float32" => ToOrderedBytes(BitConverter.GetBytes(float.Parse(text, CultureInfo.InvariantCulture)), bigEndian),
+            "float64" => ToOrderedBytes(BitConverter.GetBytes(double.Parse(text, CultureInfo.InvariantCulture)), bigEndian),
             _ => throw new InvalidOperationException("未知类型。"),
         };
     }
@@ -110,21 +142,24 @@ public static class EndianHexHelp
     /// <summary>
     /// 字节序列按目标类型与端序解码为十进制字符串（浮点用往返格式 "R"）。
     /// </summary>
-    private static string DecodeBytes(byte[] bytes, EndianHexDataType type, bool bigEndian) =>
-        type.Id switch
+    private static string DecodeBytes(byte[] bytes, EndianHexDataType type, bool bigEndian)
+    {
+        var ordered = Order(bytes, bigEndian);
+        return type.Id switch
         {
             "int8" => ((sbyte)bytes[0]).ToString(CultureInfo.InvariantCulture),
             "uint8" => bytes[0].ToString(CultureInfo.InvariantCulture),
-            "int16" => BitConverter.ToInt16(Order(bytes, bigEndian), 0).ToString(CultureInfo.InvariantCulture),
-            "uint16" => BitConverter.ToUInt16(Order(bytes, bigEndian), 0).ToString(CultureInfo.InvariantCulture),
-            "int32" => BitConverter.ToInt32(Order(bytes, bigEndian), 0).ToString(CultureInfo.InvariantCulture),
-            "uint32" => BitConverter.ToUInt32(Order(bytes, bigEndian), 0).ToString(CultureInfo.InvariantCulture),
-            "int64" => BitConverter.ToInt64(Order(bytes, bigEndian), 0).ToString(CultureInfo.InvariantCulture),
-            "uint64" => BitConverter.ToUInt64(Order(bytes, bigEndian), 0).ToString(CultureInfo.InvariantCulture),
-            "float32" => BitConverter.ToSingle(Order(bytes, bigEndian), 0).ToString("R", CultureInfo.InvariantCulture),
-            "float64" => BitConverter.ToDouble(Order(bytes, bigEndian), 0).ToString("R", CultureInfo.InvariantCulture),
+            "int16" => BitConverter.ToInt16(ordered, 0).ToString(CultureInfo.InvariantCulture),
+            "uint16" => BitConverter.ToUInt16(ordered, 0).ToString(CultureInfo.InvariantCulture),
+            "int32" => BitConverter.ToInt32(ordered, 0).ToString(CultureInfo.InvariantCulture),
+            "uint32" => BitConverter.ToUInt32(ordered, 0).ToString(CultureInfo.InvariantCulture),
+            "int64" => BitConverter.ToInt64(ordered, 0).ToString(CultureInfo.InvariantCulture),
+            "uint64" => BitConverter.ToUInt64(ordered, 0).ToString(CultureInfo.InvariantCulture),
+            "float32" => BitConverter.ToSingle(ordered, 0).ToString("R", CultureInfo.InvariantCulture),
+            "float64" => BitConverter.ToDouble(ordered, 0).ToString("R", CultureInfo.InvariantCulture),
             _ => throw new InvalidOperationException("未知类型。"),
         };
+    }
 
     /// <summary>
     /// 按目标端序重排字节：与本机端序不一致时反转副本。
@@ -140,67 +175,11 @@ public static class EndianHexHelp
         return bytes;
     }
 
-    /// <summary>short 转字节（按端序）。</summary>
-    private static byte[] Int16ToBytes(short v, bool bigEndian)
+    /// <summary>按目标端序原地规范化新生成的字节数组。</summary>
+    private static byte[] ToOrderedBytes(byte[] bytes, bool bigEndian)
     {
-        var b = BitConverter.GetBytes(v);
-        if (bigEndian != BitConverter.IsLittleEndian) Array.Reverse(b);
-        return b;
-    }
-
-    /// <summary>ushort 转字节（按端序）。</summary>
-    private static byte[] UInt16ToBytes(ushort v, bool bigEndian)
-    {
-        var b = BitConverter.GetBytes(v);
-        if (bigEndian != BitConverter.IsLittleEndian) Array.Reverse(b);
-        return b;
-    }
-
-    /// <summary>int 转字节（按端序）。</summary>
-    private static byte[] Int32ToBytes(int v, bool bigEndian)
-    {
-        var b = BitConverter.GetBytes(v);
-        if (bigEndian != BitConverter.IsLittleEndian) Array.Reverse(b);
-        return b;
-    }
-
-    /// <summary>uint 转字节（按端序）。</summary>
-    private static byte[] UInt32ToBytes(uint v, bool bigEndian)
-    {
-        var b = BitConverter.GetBytes(v);
-        if (bigEndian != BitConverter.IsLittleEndian) Array.Reverse(b);
-        return b;
-    }
-
-    /// <summary>long 转字节（按端序）。</summary>
-    private static byte[] Int64ToBytes(long v, bool bigEndian)
-    {
-        var b = BitConverter.GetBytes(v);
-        if (bigEndian != BitConverter.IsLittleEndian) Array.Reverse(b);
-        return b;
-    }
-
-    /// <summary>ulong 转字节（按端序）。</summary>
-    private static byte[] UInt64ToBytes(ulong v, bool bigEndian)
-    {
-        var b = BitConverter.GetBytes(v);
-        if (bigEndian != BitConverter.IsLittleEndian) Array.Reverse(b);
-        return b;
-    }
-
-    /// <summary>float 转字节（按端序）。</summary>
-    private static byte[] FloatToBytes(float v, bool bigEndian)
-    {
-        var b = BitConverter.GetBytes(v);
-        if (bigEndian != BitConverter.IsLittleEndian) Array.Reverse(b);
-        return b;
-    }
-
-    /// <summary>double 转字节（按端序）。</summary>
-    private static byte[] DoubleToBytes(double v, bool bigEndian)
-    {
-        var b = BitConverter.GetBytes(v);
-        if (bigEndian != BitConverter.IsLittleEndian) Array.Reverse(b);
-        return b;
+        if (bigEndian == BitConverter.IsLittleEndian)
+            Array.Reverse(bytes);
+        return bytes;
     }
 }

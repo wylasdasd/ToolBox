@@ -5,8 +5,8 @@ using System.Text;
 namespace CommonHelp;
 
 /// <summary>
-/// Windows 键盘输入模拟：基于 Win32 SendInput 逐字符键入文本（Unicode 直发）；\n 映射回车、\t 映射 Tab。仅支持 Windows。
-/// 发送前会取消并暂时分离前台窗口 IME，避免中文输入法吞键漏字。
+/// 功能职责：Windows 键盘输入模拟。基于 Win32 SendInput 以 Unicode 直发键入文本。仅支持 Windows。不负责跨平台输入。键入前会取消前台 IME 组词并暂时分离输入法，松开仍按下的修饰键。
+/// 方法群组：键入单段、依次键入多段。
 /// </summary>
 [SupportedOSPlatform("windows")]
 public static class KeyboardInputHelp
@@ -36,8 +36,14 @@ public static class KeyboardInputHelp
     private const int SendRetryCount = 3;
 
     /// <summary>
-    /// 延时 startDelayMs 后按 charIntervalMs 间隔逐字符键入文本；\n 映射回车、\t 映射 Tab、\r 忽略。
+    /// 功能作用：空串直接返回；延时后键入。\n → 回车、\t → Tab、\r 忽略。charIntervalMs &lt;= 0 时整段连发（分块）。
     /// </summary>
+    /// <param name="text">要键入的文本。</param>
+    /// <param name="startDelayMs">开始前等待毫秒，默认 3000。</param>
+    /// <param name="charIntervalMs">字符间隔毫秒；&lt;= 0 时连发。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>无返回值；向当前前台窗口发送按键。</returns>
+    /// <remarks>异步：可等待。含起始延时与字符间隔延时。非 Windows 抛 PlatformNotSupportedException。</remarks>
     public static async Task TypeTextAsync(string text, int startDelayMs = 3000, int charIntervalMs = 30, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(text))
@@ -61,8 +67,16 @@ public static class KeyboardInputHelp
     }
 
     /// <summary>
-    /// 依次键入多段文本：首项前有起始延时，项间停顿 itemIntervalMs，可选每项后补回车。
+    /// 功能作用：依次键入多段。仅当首项非空时等待起始延时；项间停顿；默认每项后补回车。整批共用一次 IME 分离。
     /// </summary>
+    /// <param name="items">多段文本。</param>
+    /// <param name="startDelayMs">首项前等待毫秒。</param>
+    /// <param name="charIntervalMs">字符间隔毫秒。</param>
+    /// <param name="itemIntervalMs">项间停顿毫秒。</param>
+    /// <param name="pressEnterAfterEach">每项后是否补回车。</param>
+    /// <param name="cancellationToken">取消令牌。</param>
+    /// <returns>无返回值；向当前前台窗口发送按键。</returns>
+    /// <remarks>异步：可等待。含起始延时、字符间隔与项间延时。</remarks>
     public static async Task TypeBatchAsync(
         IReadOnlyList<string> items,
         int startDelayMs = 3000,

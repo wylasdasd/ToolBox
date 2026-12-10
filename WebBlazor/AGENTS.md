@@ -1,0 +1,169 @@
+# AGENTS.md — WebBlazor
+
+本文件供 AI Agent / 开发者快速理解 **WebBlazor** 子项目并安全修改代码。详细设计见 [`memory-bank/`](./memory-bank/)。
+
+## 项目是什么
+
+Blazor **Auto** 应用（Interactive Server + WASM），**单进程** 同时提供：
+
+- 漫画搜索、目录、阅读、收藏（WASM 为主）
+- 用户登录/管理（Server 为主）
+- 内嵌 REST API + SignalR（原 ToolsApi 已合并，**无独立 ToolsApi 项目**）
+
+默认地址：`http://localhost:5169`
+
+## 仓库位置
+
+```
+ToolBox/
+├── Core/                          BLL、Tools、BlazorHelps、ViewModel（WebBlazor 专用）
+├── WebBlazor/                     ← 你在这里
+│   ├── WebBlazor/                 ASP.NET Core Host
+│   ├── WebBlazor.Client/          WASM 程序集
+│   ├── memory-bank/               架构与缓存文档
+│   └── AGENTS.md                  本文件
+└── Data/SqliteDatabase.db         WebBlazor 专用 SQLite（Host 启动时 InitDB）
+```
+
+解决方案：仓库根目录 `ToolBox.slnx`（全量构建）；只构建本子应用用 `dotnet build WebBlazor/WebBlazor/WebBlazor.csproj`。
+
+## 必读文档（按优先级）
+
+| 顺序 | 文档 | 何时读 |
+|------|------|--------|
+| 1 | [memory-bank/webBlazorArchitecture.md](./memory-bank/webBlazorArchitecture.md) | 改路由、API、DI、页面分工 |
+| 2 | [memory-bank/cacheArchitecture.md](./memory-bank/cacheArchitecture.md) | 改漫画目录/阅读/缓存逻辑 |
+| 3 | [memory-bank/systemPatterns.md](./memory-bank/systemPatterns.md) | HTTP、Antiforgery、渲染模式约定 |
+| 4 | [memory-bank/hybridRenderMode.md](./memory-bank/hybridRenderMode.md) | WASM/Server 关系、Circuit、跨边界通信、Loading |
+| 5 | [memory-bank/activeContext.md](./memory-bank/activeContext.md) | 当前已知问题与待办 |
+
+## 构建与运行
+
+```powershell
+# 构建本子应用（全量：dotnet build ToolBox.slnx）
+dotnet build WebBlazor/WebBlazor/WebBlazor.csproj
+
+# 运行（先停止 VS 里正在跑的实例，否则 bin/obj 被锁）
+dotnet run --project WebBlazor/WebBlazor/WebBlazor.csproj
+
+# Swagger（Development）
+# http://localhost:5169/swagger
+```
+
+WASM 原生构建需 workload：`wasm-tools`（`WebBlazor.Client` 中 `WasmBuildNative=true`）。
+
+## 架构要点（Agent 勿违反）
+
+### 1. 单 Host，API 同源
+
+- 客户端 `HttpClient` 的 BaseAddress = `NavigationManager.BaseUri`（WASM 还有 `BrowserOriginHandler`）
+- **禁止** 硬编码 `:5041` 或单独 ToolsApi 端口
+- API 路径用相对路径（如 `manga/get_collect_manga`），由 `Tools.Web.Request.BuildRequestPath` 拼接
+
+### 2. Blazor 路由 vs API 路由
+
+- 页面：`/user/login`
+- 登录 API：`/api/user/login`（**必须** `/api` 前缀，避免 AmbiguousMatchException）
+
+新增 API 时：检查是否已有同路径 `@page`。
+
+### 3. 渲染模式
+
+| 模式 | 目录 | 示例 |
+|------|------|------|
+| WASM | `WebBlazor.Client/Pages/` | SearchComic、ShowComic、SeeComicImages |
+| Server | `WebBlazor/Components/Pages/` | Login、ChangePassword、UpdateUserManageMap |
+
+改漫画功能 → 优先改 **Client**；改登录/管理 → **Host Components**。
+
+### 4. 缓存（漫画目录）
+
+双层缓存，**改目录/阅读流程时必须遵守**：
+
+```
+L1 ComicCatalogCache (Singleton)  →  同会话内目录回退 0 API
+L2 IStorage / SessionStorage      →  漫画数据 24h（ComicCatalogCache.StorageExpiry）
+L3 REST API                       →  仅 L1/L2 未命中
+```
+
+- Key 统一用 `ComicCatalogCache.MangaKey(id)` / `ChaptersKey(id)`
+- ShowComic：`CatalogCache.TryGet` 优先
+- SeeComicImages：`TryGetChapters` 优先，**不要**每话都 GET `/chaptes`
+- 写入 Session 时漫画相关用 **24h** 过期 overload
+
+详见 [cacheArchitecture.md](./memory-bank/cacheArchitecture.md)。
+
+### 5. API Controller
+
+- 继承 `ApiControllerBase`（含 `[IgnoreAntiforgeryToken]`）
+- 全局异常：`GlobalExceptionHandler` → ProblemDetails JSON
+
+### 6. 数据库
+
+- 唯一库：`Data/SqliteDatabase.db`（仓库根目录）
+- Host `Program.cs` 里 `SqliteConfig.SetDatabasePath`，**不要** 回到各项目 bin 目录各一份库
+- Server 管理页仍有直连 `SqlSugarClient`（历史代码，新功能优先走 API）
+
+## 常用文件速查
+
+| 用途 | 路径 |
+|------|------|
+| Host 启动 | `WebBlazor/WebBlazor/Program.cs` |
+| WASM 启动 / DI | `WebBlazor.Client/Program.cs` |
+| 漫画 API | `WebBlazor/WebBlazor/Controllers/ComicController.cs` |
+| 用户 API | `WebBlazor/WebBlazor/Controllers/UserController.cs` |
+| HTTP 封装 | `Core/Tools/Web/Request.cs` |
+| 带 Token 的请求 | `Core/BlazorHelps/Service/RequestService.cs` |
+| 目录内存缓存 | `WebBlazor.Client/Services/ComicCatalogCache.cs` |
+| WASM 请求 origin | `WebBlazor.Client/Services/BrowserOriginHandler.cs` |
+| 搜索页 | `WebBlazor.Client/Pages/Comic/SearchComic.razor` |
+| 目录页 | `WebBlazor.Client/Pages/Comic/ShowComic.razor` |
+| 阅读页 | `WebBlazor.Client/Pages/Comic/SeeComicImages.razor` |
+| 配置 | `WebBlazor/WebBlazor/appsettings.json` |
+
+## 修改时的默认原则
+
+1. **最小 diff**：只改与任务相关的 WebBlazor 文件，不动 ToolBox 原有项目除非必要。
+2. **匹配现有风格**：命名、`Request.NewGetAsync` / `NewPost`、ReactiveUI VM、`_Imports.razor` 注入方式。
+3. **不恢复 ToolsApi**：API 只放在 `WebBlazor/Controllers/`。
+4. **WASM HttpClient**：不用 `Uri.TryCreate(path, Absolute)` 解析以 `/` 开头的 API 路径（Windows 会变成 `file:///`）。
+5. **out 参数**：C# 属性不能作 `out` 参数，先用局部变量再赋值。
+6. **构建**：改完尝试 `dotnet build WebBlazor/WebBlazor/WebBlazor.csproj`；文件被锁则提示用户停止调试。
+
+## 不要做的事
+
+- 不要新建独立 ToolsApi 或第二套 SQLite 路径
+- 不要给 Blazor 页面和 API 使用相同 POST 路径（如 `/user/login`）
+- 不要在 WASM `Program.cs` 里仅用 `HostEnvironment.BaseAddress` 设 HttpClient
+- 不要硬编码 `Comic?{id}` 字符串，用 `ComicCatalogCache` 的 Key 方法
+- 不要未经用户要求提交 git commit / 大范围重构 WASM Client 的 BLL 引用
+
+## 测试清单（手动）
+
+改漫画流程后建议验证：
+
+1. 搜索 → 进目录 → 进阅读 → **上一话/下一话**
+2. 阅读页点 **目录** → Network 无重复 `/chaptes`、`/exist_manga`
+3. 登录 `/user/login` → POST `/api/user/login` 返回 200
+4. F5 后目录仍能从 Session 加载
+
+默认账号：`wyl` / `123456`
+
+## 依赖 Core 项目
+
+| 项目 | WebBlazor 中的用途 |
+|------|-------------------|
+| `Core/BLL` | 实体、UserInDB、ComicBLL、DTO |
+| `Core/Tools` | Request、SqliteConfig、UseWebSpider |
+| `Core/BlazorHelps` | IStorage、RequestService、Layout、ComponentBase |
+| `Core/ViewModel` | SearchComicViewModel、DisplayChapterVM |
+
+WASM Client 仍引用 BLL/ViewModel（体积较大，已知待优化）。
+
+## 更新文档
+
+架构或缓存行为变更时，同步更新：
+
+- `memory-bank/webBlazorArchitecture.md` 或 `cacheArchitecture.md`
+- `memory-bank/activeContext.md` / `progress.md`
+- 本文件（若 Agent 约定有变）

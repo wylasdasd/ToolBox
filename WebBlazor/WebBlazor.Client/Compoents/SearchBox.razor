@@ -1,0 +1,72 @@
+﻿@using BLL.BLLModels
+
+
+<div class="form-group mb-3">
+    <div class="input-group">
+        <input
+        type="text"
+        class="form-control"
+        placeholder="@Placeholder"
+        @bind="SearchTerm"
+        @onkeydown="HandleKeyDown"
+        @bind:event="oninput" />
+        <button
+        type="button"
+        class="btn btn-primary" 
+        @onclick="PerformSearch">
+            @ButtonText
+        </button>
+    </div>
+</div>
+
+@code
+{
+
+    [Parameter]
+    public string Placeholder { get; set; } = "请输入关键词...";
+
+    [Parameter]
+    public string ButtonText { get; set; } = "搜索"; // Parameter for button text
+
+
+    [Parameter]
+    public EventCallback<SearchData> OnSearchChanged { get; set; }
+
+    private string _SearchTerm;
+    [Parameter]
+    public string? SearchTerm
+    {
+        get => _SearchTerm;
+        set
+        {
+            if (_SearchTerm != value)
+            {
+
+                if (value != null)
+                {
+                    _SearchTerm = value;
+                    // OnSearchChanged.InvokeAsync(new SearchData(SearchTerm, 1));
+                   SearchTermChanged.InvokeAsync(value);
+                }
+            }
+        }
+    }
+    [Parameter]
+     public EventCallback<string> SearchTermChanged { get; set; }
+
+    private void HandleKeyDown(KeyboardEventArgs e)
+    {
+        // 检查按下的键是否是 Enter (回车)
+        if (e.Key == "Enter")
+        {
+            PerformSearch(); // 调用你的搜索方法
+        }
+    }
+
+    public async Task PerformSearch()
+    {
+        await OnSearchChanged.InvokeAsync(new SearchData(SearchTerm, 1));
+    }
+
+
+}

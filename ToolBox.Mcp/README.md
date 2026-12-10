@@ -6,7 +6,7 @@ ToolBox 的本地 **stdio MCP Server**（Phase B）。通过 [Model Context Prot
 
 ## 前置条件
 
-- .NET 10 SDK
+- .NET 11 SDK
 - 已完成 Phase A：`ToolBox.Tools` 与 VM 解耦
 
 ## 构建
@@ -52,7 +52,7 @@ Agent Skill 真源：[`.agents/skills/`](../.agents/skills/)（Cline 副本：[`
     "toolbox": {
       "command": "C:/Program Files/dotnet/dotnet.exe",
       "args": [
-        "C:/a_code/work2/ToolBox/ToolBox.Mcp/bin/Release/net10.0/ToolBox.Mcp.dll"
+        "C:/a_code/work2/ToolBox/ToolBox.Mcp/bin/Release/net11.0/ToolBox.Mcp.dll"
       ]
     }
   }

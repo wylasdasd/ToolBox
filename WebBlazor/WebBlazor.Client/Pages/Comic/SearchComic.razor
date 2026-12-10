@@ -1,0 +1,152 @@
+﻿@page "/comic/search_comic"
+@using System.Text.Json
+@using BLL.BLLModels
+@using System.Net
+@using Tools.Framework.Data
+@using ViewModel.BussinesViewModels
+@using WebBlazor.Client.Compoents
+@using WebBlazor.Client.Services
+@inject NavigationManager Navigation
+@inject SearchComicViewModel searchComicViewModel
+
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@inherits MyReactiveComponentBase<SearchComicViewModel>
+@layout ClientLayout
+@if (!string.IsNullOrEmpty(alert))
+{
+    <div style="color:red">@alert</div>
+}
+<Loading @bind-IsLoading="IsLoading" />
+<SearchBox Placeholder="不要搜索名称太模糊漫画，会被别网banIP，本网站内容都是爬别人网站的。请珍惜"
+ButtonText="查找"
+OnSearchChanged="@HandleSearch" 
+@bind-SearchTerm="searchComicViewModel.SearchText">
+</SearchBox>
+
+
+@if (searchComicViewModel.MangaDatas!=null)
+{
+    <div class="tttt">
+        @foreach (var item in searchComicViewModel.MangaDatas)
+        {
+            <ComicItem OnClickChange="@NavigateToComic" ComicInfo="item"  IsCollect="@searchComicViewModel.IsCollectView"/>
+        }
+    </div>
+    @if (searchComicViewModel.PageCount>1)
+    {
+        <Pagination PageCount="searchComicViewModel.PageCount" @bind-CurrentIndex="searchComicViewModel.CurrentIndex" OnChange="OnPageChanged"></Pagination>
+    }
+}
+
+
+@code {
+    private string alert = "";
+
+    /// <summary>
+    /// 常见宽泛搜索词（精确匹配），结果集过大易触发源站限流；请搜具体漫画名。
+    /// </summary>
+    private static readonly HashSet<string> BlockedKeywords = new(StringComparer.Ordinal)
+    {
+        // 导航 / 列表
+        "漫画", "全部", "所有", "大全", "合集", "列表", "目录", "索引",
+        "排行榜", "排行", "榜单", "推荐", "精选", "热门", "最新", "新作", "人气", "点击",
+        "连载", "完结", "更新", "分类", "标签", "搜索", "查找",
+        "在线", "阅读", "免费", "下载", "资源", "分享", "网盘",
+        // 地区 / 来源
+        "日本漫画", "韩国漫画", "中国漫画", "欧美漫画", "港台漫画",
+        "日漫", "韩漫", "国漫", "美漫", "港漫", "台漫",
+        "港台", "内地", "大陆", "国产", "进口", "汉化", "生肉", "熟肉", "翻译",
+        // 读者群 / 载体
+        "少年", "少女", "青年", "成年", "儿童", "男性", "女性", "通用",
+        "周刊", "月刊", "杂志", "单行本", "短篇", "长篇", "全彩", "黑白",
+        // 内容类型（过宽）
+        "小说", "轻小说", "动画", "动漫", "二次元", "同人", "原创", "官方", "改编",
+        "壁纸", "图片", "封面", "图包", "番外", "特典",
+        // 常见题材（单搜词结果过多）
+        "爱情", "恋爱", "搞笑", "喜剧", "冒险", "动作", "悬疑", "惊悚", "恐怖",
+        "奇幻", "科幻", "魔幻", "武侠", "仙侠", "玄幻", "修真", "修仙",
+        "都市", "日常", "校园", "青春", "历史", "军事", "体育", "竞技",
+        "治愈", "热血", "励志", "萌系", "后宫", "纯爱", "虐恋", "甜宠",
+        "异世界", "穿越", "重生", "逆袭", "系统", "异能", "机甲",
+        "经典", "名著", "名作", "怀旧", "新人", "作者", "画师", "作家", "出版社",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = false;
+
+        if (searchComicViewModel.MangaDatas is { Count: > 0 })
+            return;
+
+        await LoadCollectMangaAsync();
+    }
+
+    public async Task NavigateToComic(MangaData mangaData)
+    {
+        await Storage.SaveDataAsync(ComicCatalogCache.MangaKey(mangaData.ComicId), mangaData, ComicCatalogCache.StorageExpiry);
+        Navigation.NavigateTo($"/comic/{mangaData.ComicId}");
+    }
+
+    private async Task OnPageChanged(int page)
+    {
+        await HandleSearch(new SearchData(searchComicViewModel.SearchText ?? "", page));
+    }
+
+    private async Task HandleSearch(SearchData searchData)
+    {
+        searchComicViewModel.SearchText = searchData.SearchText ?? "";
+        searchComicViewModel.CurrentIndex = searchData.PageNumber;
+
+        if (string.IsNullOrEmpty(searchData.SearchText) || searchData.SearchText.Length < 2)
+        {
+            alert = "不要空搜索,或者字符小于2";
+            await LoadCollectMangaAsync();
+            StateHasChanged();
+            return;
+        }
+
+        if (BlockedKeywords.Contains(searchData.SearchText))
+        {
+            alert = "该词属于站点分类/导航，结果过多易触发限流，请搜具体漫画名";
+            return;
+        }
+
+        searchComicViewModel.IsCollectView = false;
+        IsLoading = true;
+        alert = "";
+        StateHasChanged();
+
+        try
+        {
+            var res = await Request.NewGetAsync<ShowSearchPage>(
+                "/Comics/" + searchData.SearchText + "/" + searchData.PageNumber);
+
+            if (res.IsSuccess && res.Data != null)
+            {
+                searchComicViewModel.PageCount = res.Data.pageCount;
+                searchComicViewModel.MangaDatas = res.Data.mangaDatas;
+            }
+            else
+            {
+                alert = string.IsNullOrEmpty(res.Message) ? "搜索失败" : res.Message;
+            }
+        }
+        finally
+        {
+            IsLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadCollectMangaAsync()
+    {
+        var res = await Request.NewPostAsJsonAsync<string, List<MangaData>>("/manga/get_collect_manga", "");
+        searchComicViewModel.IsCollectView = res.IsSuccess;
+        searchComicViewModel.PageCount = 1;
+        searchComicViewModel.CurrentIndex = 1;
+        searchComicViewModel.SearchText = "";
+
+        if (res.IsSuccess && res.Data != null)
+            searchComicViewModel.MangaDatas = res.Data;
+    }
+}

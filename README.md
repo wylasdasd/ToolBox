@@ -17,7 +17,7 @@
 ## 项目结构
 
 ```
-ToolBox/              MAUI Blazor Hybrid 应用（平台服务 + WebView 壳）
+ToolBox/              MAUI Blazor Hybrid 应用（已从解决方案移除，仅保留源码）
 ToolBox.Shared/       共享 Razor 页面、ViewModel、服务接口
 ToolBox.Web/          Blazor Web App 宿主（SSR 壳）
 ToolBox.Web.Client/   WASM 客户端、Web 路由/布局、浏览器服务
@@ -25,24 +25,20 @@ ToolBox.Tools/        可复用工具 Service 层（VM 与 MCP 共用）
 ToolBox.Mcp/          本地 stdio MCP Server（Agent 小工具，约 33 个 Tool）
 CommonHelp/           共享工具类库
 TestCommonHelp/       CommonHelp 单元测试
+WebBlazor/            独立子应用：Blazor Auto（漫画/用户/图表），自带 Host + WASM Client
+Core/                 WebBlazor 专用类库（Tools / BlazorHelps / BLL / ViewModel）
+Data/                 WebBlazor 使用的 SQLite 数据与备份
 ToolBox.slnx          解决方案入口
 ```
 
-Shared 组件被 MAUI 与 Web 共同引用；Web 开放页面由 `ToolNavDefinition`（导航数据源）与 `WebRouteRegistry`（路由白名单）共同维护。
+Shared 组件仍保留 MAUI 与 Web 共用；当前解决方案只含网页端（`ToolBox.Web`、`WebBlazor`），MAUI 壳 `ToolBox/` 已从 `ToolBox.slnx` 移除但源码保留。Web 开放页面由 `ToolNavDefinition`（导航数据源）与 `WebRouteRegistry`（路由白名单）共同维护。
 
 ## 开发环境
 
-- .NET SDK 10（与项目 `net10.0-*` 目标框架一致）
-- Windows 本地开发建议先使用 Windows 目标框架进行 MAUI 构建验证
+- .NET SDK 11（与项目 `net11.0-*` 目标框架一致）
 - **Docker 部署 Web** 需安装 [Docker Desktop](https://www.docker.com/products/docker-desktop/)（或 Docker Engine + Compose）
 
 ## 构建与运行
-
-**MAUI Windows**
-
-```bash
-dotnet build ToolBox/ToolBox.csproj -c Debug -f net10.0-windows10.0.19041.0
-```
 
 **Web 本地运行**
 
@@ -78,7 +74,17 @@ docker compose up -d --build
 docker compose down
 ```
 
-相关文件：`Dockerfile`、`docker-compose.yml`、`.dockerignore`。容器内监听 `8080`，宿主机默认映射 `18488`（可通过环境变量 `TOOLBOX_WEB_PORT` 修改）。`ToolBox.Web.csproj` 含 `<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>`；Docker 构建时 **不要** 对 `dotnet publish` 使用 `--no-restore`，否则 .NET 10 可能缺少 `_framework/blazor.web.js` 导致静态资源 404。
+Compose 同时包含 `toolbox-web` 与 `webblazor` 两个服务，端口分别由 `TOOLBOX_WEB_PORT` / `WEBBLAZOR_WEB_PORT` 控制。
+
+**WebBlazor 子应用本地运行**（独立应用，默认 http://localhost:5169，账号 `wyl` / `123456`）
+
+```bash
+dotnet run --project WebBlazor/WebBlazor/WebBlazor.csproj
+```
+
+详见 `WebBlazor/AGENTS.md` 与 `WebBlazor/memory-bank/`。
+
+相关文件：`Dockerfile`、`docker-compose.yml`、`.dockerignore`。容器内监听 `8080`，宿主机默认映射 `18488`（可通过环境变量 `TOOLBOX_WEB_PORT` 修改）。`ToolBox.Web.csproj` 含 `<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>`；Docker 构建时 **不要** 对 `dotnet publish` 使用 `--no-restore`，否则 .NET 11 可能缺少 `_framework/blazor.web.js` 导致静态资源 404。
 
 **整个解决方案**
 

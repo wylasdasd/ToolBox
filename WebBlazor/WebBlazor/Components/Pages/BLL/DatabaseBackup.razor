@@ -1,0 +1,301 @@
+@page "/database/backup"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using Serilog
+@using WebBlazor.Controllers
+@using WebBlazor.Services
+@using global::BLL.BLLModels
+@using ViewModel.BussinesViewModels
+@inject LayoutVM LayoutVM
+
+@if (_isLoggedIn)
+{
+<div class="back">
+    <div class="card change-password-card">
+        <div class="card-header">OpenList 数据库备份</div>
+        <div class="card-body">
+            <h6 class="mb-3">OpenList 配置</h6>
+            <EditForm Model="@configModel" OnValidSubmit="SaveConfigAsync" FormName="openListConfig">
+                <div class="mb-3">
+                    <label class="form-label">BaseUrl</label>
+                    <InputText @bind-Value="configModel.BaseUrl" class="form-control" placeholder="https://your-openlist.example.com" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Token</label>
+                    <InputText @bind-Value="configModel.Token" type="password" class="form-control"
+                               placeholder="@tokenPlaceholder" />
+                    <div class="form-text">@tokenHint</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">RemoteDirectory</label>
+                    <InputText @bind-Value="configModel.RemoteDirectory" class="form-control" placeholder="/BlazorTool/backup" />
+                </div>
+                <div class="d-grid mb-4">
+                    <button type="submit" class="btn btn-primary" disabled="@isBusy">保存配置</button>
+                </div>
+            </EditForm>
+
+            <hr />
+
+            <h6 class="mb-3">备份操作</h6>
+            <div class="d-grid gap-2 mb-3">
+                <button class="btn btn-outline-primary" disabled="@isBusy" @onclick="UploadAsync">上传当前数据库</button>
+                <button class="btn btn-outline-warning" disabled="@isBusy" @onclick="DownloadLatestAsync">下载最新备份（需重启生效）</button>
+                <button class="btn btn-outline-danger" disabled="@isBusy" @onclick="RestartApplicationAsync">重启应用</button>
+                <button class="btn btn-outline-secondary" disabled="@isBusy" @onclick="RefreshBackupsAsync">刷新远端备份列表</button>
+            </div>
+
+            @if (backups.Count > 0)
+            {
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>文件名</th>
+                                <th>大小</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in backups)
+                            {
+                                <tr>
+                                    <td>@item.Name</td>
+                                    <td>@FormatSize(item.Size)</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-link" disabled="@isBusy"
+                                                @onclick="() => DownloadFileAsync(item.Name)">
+                                            下载
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(formMessage))
+            {
+                <div class="alert @(isSuccess ? "alert-success" : "alert-danger") mt-3" role="alert">
+                    @formMessage
+                </div>
+            }
+        </div>
+    </div>
+</div>
+}
+else
+{
+    <div class="back">
+        <div class="card change-password-card">
+            <div class="card-body">
+                <p>没有登录，无法访问数据库备份。</p>
+                <a href="/user/login" class="btn btn-primary">前往登录</a>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private OpenListConfigForm configModel = new();
+    private OpenListConfigResponse? currentConfig;
+    private List<OpenListRemoteItem> backups = new();
+    private string formMessage = string.Empty;
+    private bool isSuccess;
+    private bool isBusy;
+
+    private string tokenPlaceholder => currentConfig?.HasToken == true ? "留空则保留现有 Token" : "输入 OpenList Token";
+    private string tokenHint => currentConfig?.IsConfigured == true ? "OpenList 已配置" : "请先保存 OpenList 配置";
+
+    private bool _isLoggedIn;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isLoggedIn = await UserSessionHelper.IsLoggedInAsync(Storage, LayoutVM);
+        if (!_isLoggedIn)
+            return;
+
+        await LoadConfigAsync();
+        await RefreshBackupsAsync();
+    }
+
+    private async Task LoadConfigAsync()
+    {
+        var response = await Request.NewGetAsync<OpenListConfigResponse>("/api/database/openlist-config");
+        if (!response.IsSuccess || response.Data == null)
+        {
+            ShowError(response.Message ?? "加载配置失败");
+            return;
+        }
+
+        currentConfig = response.Data;
+        configModel.BaseUrl = response.Data.BaseUrl;
+        configModel.RemoteDirectory = response.Data.RemoteDirectory;
+        configModel.Token = string.Empty;
+    }
+
+    private async Task SaveConfigAsync()
+    {
+        isBusy = true;
+        try
+        {
+            var response = await Request.NewPostAsJsonAsync<OpenListConfigUpdateRequest, OpenListConfigResponse>(
+                "/api/database/openlist-config",
+                new OpenListConfigUpdateRequest
+                {
+                    BaseUrl = configModel.BaseUrl,
+                    Token = configModel.Token,
+                    RemoteDirectory = configModel.RemoteDirectory
+                });
+
+            if (!response.IsSuccess || response.Data == null)
+            {
+                ShowError(response.Message ?? "保存配置失败");
+                return;
+            }
+
+            currentConfig = response.Data;
+            configModel.Token = string.Empty;
+            ShowSuccess("OpenList 配置已保存");
+            await RefreshBackupsAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "保存 OpenList 配置失败");
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task UploadAsync()
+    {
+        isBusy = true;
+        try
+        {
+            var response = await Request.NewPostAsJsonAsync<object, DatabaseUploadResult>(
+                "/api/database/upload-openlist", new { });
+            if (!response.IsSuccess || response.Data == null)
+            {
+                ShowError(response.Message ?? "上传失败");
+                return;
+            }
+
+            ShowSuccess($"上传成功：{response.Data.RemotePath}（{FormatSize(response.Data.SizeBytes)}）");
+            await RefreshBackupsAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "上传数据库失败");
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private Task DownloadLatestAsync() => DownloadInternalAsync(latest: true, fileName: null);
+
+    private Task DownloadFileAsync(string fileName) => DownloadInternalAsync(latest: false, fileName: fileName);
+
+    private async Task DownloadInternalAsync(bool latest, string? fileName)
+    {
+        isBusy = true;
+        try
+        {
+            var query = latest
+                ? "/api/database/download-openlist?latest=true"
+                : $"/api/database/download-openlist?fileName={Uri.EscapeDataString(fileName ?? string.Empty)}";
+
+            var response = await Request.NewPostAsJsonAsync<object, DatabaseDownloadResult>(query, new { });
+            if (!response.IsSuccess || response.Data == null)
+            {
+                ShowError(response.Message ?? "下载失败");
+                return;
+            }
+
+            ShowSuccess(string.IsNullOrWhiteSpace(response.Data.Message)
+                ? $"已下载到 {response.Data.LocalPath}，请手动重启应用后生效。"
+                : response.Data.Message);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "下载替换数据库失败");
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task RestartApplicationAsync()
+    {
+        isBusy = true;
+        try
+        {
+            var response = await Request.NewPostAsJsonAsync<object, DatabaseRestartResult>(
+                "/api/database/restart-application", new { });
+
+            if (!response.IsSuccess || response.Data == null)
+            {
+                ShowError(response.Message ?? "重启请求失败");
+                return;
+            }
+
+            ShowSuccess(response.Data.Message);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "重启应用失败");
+            ShowError(ex.Message);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task RefreshBackupsAsync()
+    {
+        var response = await Request.NewGetAsync<List<OpenListRemoteItem>>("/api/database/openlist-backups");
+        if (!response.IsSuccess || response.Data == null)
+        {
+            backups = new List<OpenListRemoteItem>();
+            return;
+        }
+
+        backups = response.Data;
+    }
+
+    private void ShowSuccess(string message)
+    {
+        isSuccess = true;
+        formMessage = message;
+    }
+
+    private void ShowError(string message)
+    {
+        isSuccess = false;
+        formMessage = message;
+    }
+
+    private static string FormatSize(long size)
+    {
+        if (size < 1024)
+            return $"{size} B";
+        if (size < 1024 * 1024)
+            return $"{size / 1024.0:0.##} KB";
+        return $"{size / 1024.0 / 1024.0:0.##} MB";
+    }
+
+    private sealed class OpenListConfigForm
+    {
+        public string BaseUrl { get; set; } = string.Empty;
+        public string Token { get; set; } = string.Empty;
+        public string RemoteDirectory { get; set; } = "/BlazorTool/backup";
+    }
+}

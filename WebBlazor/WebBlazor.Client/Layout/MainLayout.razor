@@ -1,0 +1,38 @@
+﻿@using Serilog
+@using SqlSugar
+@using Tools.Models
+@using WebBlazor.Components
+@using global::BLL.BLLModels;
+@inherits LayoutComponentBase
+
+<div class="page">
+    <input type="checkbox" id="sidebar-collapse" class="sidebar-collapse-toggle" aria-hidden="true" />
+    <div class="sidebar">
+        <label class="sidebar-collapse-btn" for="sidebar-collapse" title="收起/展开侧边栏"></label>
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+            <a href="https://tw.manhuagui.com/" id="userName" target="_blank">
+                <DisplayUserIcon></DisplayUserIcon>
+            </a>
+        </div>
+        <link rel="stylesheet" href="/css/comic.css">
+        <script type="text/javascript" src="/js/comic.js"></script>
+        <article class="content px-4">
+
+            <Test></Test>
+            <ExceptionHandle class="content px-4">
+                @Body
+            </ExceptionHandle>
+
+        </article>
+    </main>
+</div>
+
+<div id="blazor-error-ui">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">🗙</a>
+</div>

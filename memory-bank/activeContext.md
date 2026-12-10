@@ -7,7 +7,7 @@ Blazor Web App 拆分已完成；**Phase A'/B'** 已将剩余 VM 逻辑下沉 `T
 ## 最近完成（2026-06-29）
 
 - **导航重构**：`ToolNavDefinition` 单一数据源；`ToolNavMenu` 共享渲染；`WebRouteRegistry` 自动生成 Web 路由；`ToolBoxTheme` 共享主题
-- **Web Docker 部署**：`Dockerfile`、`docker-compose.yml`、部署脚本；修复 .NET 10 容器内 `blazor.web.js` 404（`RequiresAspNetWebAssets`、publish 勿 `--no-restore`）
+- **Web Docker 部署**：`Dockerfile`、`docker-compose.yml`、部署脚本；修复 .NET 11 容器内 `blazor.web.js` 404（`RequiresAspNetWebAssets`、publish 勿 `--no-restore`）
 - **Phase A'**：Base64 图片、SVG 校验、剪贴板序列、C# 引用解析、目录同步计划、AI 提取模板等迁入 `ToolBox.Tools`
 - **Phase B'**：MCP 新增 `data_uri_image_parse`、`directory_sync_plan`（仅预览，不执行同步）
 - **Bugfix**：`unit_transfer_time` 支持 `gib`/`mib` 等 IEC 单位

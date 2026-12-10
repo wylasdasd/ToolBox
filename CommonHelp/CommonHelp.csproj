@@ -1,18 +1,20 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
     <Platforms>AnyCPU;x64</Platforms>
     <Configurations>Debug;Release;MYTEST</Configurations>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- IHttpService 所需的 IHttpClientFactory / ILogger 抽象 -->
-    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.9" />
-    <!-- GBK/Big5 等 CodePages 编码由 net10.0 共享框架内置（CodePagesEncodingProvider），无需单独引用包；
-         Mapperly / Serilog 全仓库零代码引用，已移除。 -->
+    <!-- IHttpService 所需的 IHttpClientFactory 抽象 -->
+    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
+    <!-- ScheduleTimingHelp 的 Cron 表达式计算 -->
+    <PackageReference Include="Cronos" Version="0.13.0" />
+    <!-- GBK/Big5 等 CodePages 编码由 net11.0 共享框架内置（CodePagesEncodingProvider），无需单独引用包。 -->
   </ItemGroup>
 
 </Project>

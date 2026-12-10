@@ -11,23 +11,20 @@
 
 ## 目标框架
 
-**MAUI（`ToolBox/`）**
+**MAUI（`ToolBox/`，已从解决方案移除，源码保留）**
 
-- `net10.0-android`
-- `net10.0-ios`
-- `net10.0-maccatalyst`
-- `net10.0-windows10.0.19041.0`（Windows 条件追加）
+- `net11.0-android`
+- `net11.0-ios`
+- `net11.0-maccatalyst`
+- `net11.0-windows10.0.19041.0`（Windows 条件追加）
 
-**Web / Shared / CommonHelp**
+**Web / Shared / CommonHelp / WebBlazor / Core**
 
-- `net10.0`
+- `net11.0`
 
 ## 常用命令
 
 ```bash
-# MAUI Windows
-dotnet build ToolBox/ToolBox.csproj -c Debug -f net10.0-windows10.0.19041.0
-
 # Web 本地运行
 dotnet run --project ToolBox.Web/ToolBox.Web.csproj
 

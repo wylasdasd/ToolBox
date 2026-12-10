@@ -1,0 +1,482 @@
+.cards-flex-container {
+    /*    display: flex;*/
+    flex-wrap: wrap; /* ���������ڿռ䲻��ʱ���� */
+    gap: 16px; /* ����֮��ļ�� */
+    padding: 0 8px;
+    /* max-width: unset; /* ��ͨ���������⣬����������������ƣ�������ܻḲ���� */
+    justify-content: flex-start; /* Ĭ�ϴ���࿪ʼ���У�Ҳ������ space-around, space-between �� */
+    align-items: flex-start; /* Ĭ�϶������� */
+}
+
+    .cards-flex-container > .container.small {
+        flex: 0 0 calc((100% / 3) - (16px * 2 / 3)); /* ��ȥ����Ӱ�� */
+        min-width: 280px; /* �趨һ����С���ȣ���ֹ�ڷǳ�С����Ļ�ϼ�ѹ��С */
+        max-width: 320px; /* �趨һ�������ȣ���ֹ�ڷǳ������Ļ�Ϲ��� */
+    }
+
+/* ����Ļ����С��ĳ��ֵʱ�����磬�� 3 �б�Ϊ 2 �� */
+@media (max-width: 900px) {
+    .cards-flex-container > .container.small {
+        flex: 0 0 calc((100% / 2) - (16px / 2)); /* ��Ϊ���� */
+    }
+}
+
+/* ����Ļ���ȸ�Сʱ�����磬��Ϊ 1 �� */
+@media (max-width: 600px) {
+    .cards-flex-container {
+        justify-content: center; /* ����ʱ������ʾ */
+    }
+
+        .cards-flex-container > .container.small {
+            flex: 0 0 95%; /* ռ�ݴ󲿷ֿ��� */
+            max-width: 400px; /* ������С��Ļ�Ϲ��� */
+        }
+}
+
+/* ȫ��/������ʽ - ���齫��Щ��������Ŀ��ȫ��CSS�ļ�����wwwroot/css/app.css���� */
+/*body {
+    font-family: 'Inter', Arial, sans-serif;*/ /* ʹ�� Inter �������ϵͳĬ������ */
+/*background-color: #f8f8f8;*/ /* �ӽ�ͼƬ��������ɫ */
+/*padding: 20px;
+    display: flex;
+    justify-content: center;*/ /* ������ʾ���� */
+/*margin: 0;
+    min-height: 100vh;*/ /* ȷ��body����ռ���ӿڸ߶� */
+/*align-items: flex-start;*/ /* �Ӷ�����ʼ�������� */
+/*}*/
+
+/* ��������ʽ */
+.chapter-section-bootstrap {
+    /*border: 1px solid #e0e0e0; /* ��΢�߿� */
+    /* box-shadow: 0 2px 5px rgba(0,0,0,0.05); /* ��΢��Ӱ */
+    /*    padding: 20px;*/
+
+    width: 100%; /* ȷ����С��Ļ��ռ�ݿ��� */
+    box-sizing: border-box; /* ���� padding �ڿ����� */
+    border-radius: 8px; /* Բ�� */
+}
+
+/* �½ڷ������� */
+.chapter-category {
+    margin-bottom: 25px; /* ÿ������ײ���� */
+}
+
+/* ���������ʽ */
+.category-header-custom {
+    display: inline-flex; /* ʹ���ܰ�����ͷͼ�겢���ı����� */
+    align-items: center;
+    background-color: #e62e2e; /* ��ɫ���� */
+    color: white;
+    padding: 5px 15px;
+    border-radius: 4px;
+    font-size: 1rem; /* Bootstrap Ĭ�������С */
+    font-weight: bold;
+    margin-bottom: 1rem; /* Bootstrap Ĭ�ϼ�൥λ */
+    position: relative; /* ���ڼ�ͷ */
+    margin-left: .5rem; /* ���б����� */
+    overflow: hidden; /* ���ص�����ļ�ͷ���� */
+    padding-right: 1.5rem; /* ������ͷ�ռ� */
+    border-top-right-radius: 0; /* ��ͷһ�಻Բ�� */
+    border-bottom-right-radius: 0; /* ��ͷһ�಻Բ�� */
+}
+
+    /* ģ������Ҳ�ļ�ͷ */
+    .category-header-custom::after {
+        content: '';
+        position: absolute;
+        right: -8px; /* ��ͷλ�� */
+        top: 50%;
+        transform: translateY(-50%) rotate(45deg);
+        width: 16px;
+        height: 16px;
+        background-color: #e62e2e; /* ��ͷ��ɫ�뱳��һ�� */
+        border-radius: 2px; /* ��΢Բ�� */
+        z-index: 1; /* ȷ�����Ϸ� */
+    }
+
+/* �½ڰ�ť��ʽ */
+.chapter-button-custom {
+    /* ���� Bootstrap Ĭ�ϰ�ť��ʽ��ʹ����ӽ�ͼƬ */
+    /* ʹ�� CSS ����������ɫ����������ͱ���һ���� */
+    --bs-btn-bg: #f0f0f0; /* Ĭ�ϱ���ɫ */
+    --bs-btn-border-color: #ddd; /* Ĭ�ϱ߿�ɫ */
+    --bs-btn-color: #333; /* Ĭ���ı���ɫ */
+    /* ѡ��/��ͣ״̬����ɫ */
+    --bs-btn-active-bg: #fff2e6; /* ǳ��ɫ */
+    --bs-btn-active-border-color: #ff9900; /* ��ɫ */
+    --bs-btn-active-color: #e62e2e; /* ��ɫ */
+
+    padding: 0.5rem 0.75rem; /* �����ڱ߾� */
+    font-size: 0.875rem; /* ���������С (14px) */
+    display: flex;
+    flex-direction: column; /* ʹ���ֺ�ҳ����ֱ���� */
+    align-items: center; /* ˮƽ���� */
+    justify-content: center; /* ��ֱ���� */
+    line-height: 1.2; /* �����и� */
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05); /* ��΢��Ӱ */
+    flex-grow: 1; /* ������ť��col�����ռ� */
+    transition: all 0.2s ease-in-out; /* ����ƽ������Ч�� */
+    border-radius: 4px; /* ȷ��Բ�� */
+    min-width: 90px; /* ȷ����ť����С���ȣ����ݶ�ʱҲ�ÿ� */
+}
+
+    /* �����ͣʱ��ѡ��ʱ����ʽͳһ */
+    .chapter-button-custom:hover,
+    .chapter-button-custom.selected {
+        background-color: var(--bs-btn-active-bg);
+        border-color: var(--bs-btn-active-border-color);
+        color: var(--bs-btn-active-color);
+        font-weight: bold; /* ����Ӵ� */
+        box-shadow: 0 2px 4px rgba(255,153,0,0.2); /* ��Ӱ */
+    }
+
+    /* ҳ���ı���ʽ */
+    .chapter-button-custom span {
+        font-size: 0.75rem; /* 12px */
+        color: #777; /* Ĭ�ϻ�ɫ */
+        margin-top: 2px;
+    }
+
+    /* ��ͣ��ѡ��ʱ��ҳ���ı���ɫҲ�ı� */
+    .chapter-button-custom:hover span,
+    .chapter-button-custom.selected span {
+        color: var(--bs-btn-active-color); /* ��ɫ */
+    }
+
+    /* ��ͣ��ѡ��ʱ��ҳ���ı���ɫҲ�ı� */
+    .chapter-button-custom:hover .new-badge-custom,
+    .chapter-button-custom.selected .new-badge-custom {
+        color: lightyellow; /* ��ɫ */
+    }
+
+/* ���¡������ʽ - ʹ�� Bootstrap �� .badge ���Զ��嶨λ */
+.new-badge-custom {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background-color: #e62e2e; /* ��ɫ���� */
+    color: white;
+    font-size: 0.625rem; /* 10px */
+    padding: 2px;
+    border-radius: 50%; /* Բ�� */
+    width: 18px;
+    height: 18px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    line-height: 1;
+    font-weight: normal;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    z-index: 2; /* ȷ���ڰ�ť�Ϸ� */
+}
+
+/* ���С��Ļ����Ӧʽ���� */
+@media (max-width: 768px) {
+    .chapter-section-bootstrap {
+        padding: 15px;
+    }
+
+    .category-header-custom {
+        font-size: 14px;
+        padding: 4px 12px;
+    }
+
+    .chapter-button-custom {
+        padding: 7px 10px;
+        font-size: 13px;
+        min-width: unset; /* ��С��Ļ��ȡ����С�������ƣ���������� */
+        flex: 1 1 auto; /* ������С��Ļ������ */
+    }
+
+        .chapter-button-custom span {
+            font-size: 11px;
+        }
+
+    .new-badge-custom {
+        width: 16px;
+        height: 16px;
+        font-size: 9px;
+        top: -6px;
+        right: -6px;
+    }
+}
+
+@media (max-width: 480px) {
+    .chapter-section-bootstrap {
+        padding: 10px;
+    }
+
+    .chapter-button-custom {
+        font-size: 12px;
+        padding: 6px 8px;
+    }
+
+        .chapter-button-custom span {
+            font-size: 10px;
+        }
+}
+
+.description {
+    /* ȷ�������й̶����Ȼ������ȣ��Ա��ı��ܹ�������� */
+    /* �� ComicCard �У��丸�����Ѿ��п������ƣ����ﲻ��Ҫ�������� */
+
+    display: -webkit-box; /* ���õ��Ժ��Ӳ��� */
+    -webkit-line-clamp: 3; /* ������ʾ���������� 3 �� */
+    -webkit-box-orient: vertical; /* ��ֱ�������� */
+    overflow: hidden; /* ���س������� */
+    text-overflow: ellipsis; /* ��ʾʡ�Ժ� */
+    white-space: normal; /* ȷ���ı������������� */
+    word-break: break-all; /* �����ڵ����ڲ����У���ֹ�����ʵ������ */
+    line-height: 1.6; /* �����и� */
+}
+
+/* �����ϣ�����ض���Ļ�ߴ��µ�������������ʹ��ý���ѯ */
+@media (max-width: 768px) {
+    .description {
+        -webkit-line-clamp: 4; /* ��С��Ļ����ʾ������ */
+    }
+}
+
+.body {
+    background-color: #f8f9fa; /* ��ѡ�ı�����ɫ */
+}
+
+.comic-cover {
+    position: relative; /* For absolute positioning of elements */
+
+    width: 100%;
+    max-width: 200px; /* ��������ĵ��������� */
+    min-width: 132px; /* ��������ĵ��������� */
+    margin: 20px 20px; /* ������ʾ */
+    overflow: hidden; /* ���س������������� */
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); /* ������ӰЧ�� */
+    min-width: 150px;
+}
+
+.cover-image {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.title-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    text-align: center;
+    color: white; /* ������ɫ */
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5); /* ������Ӱ */
+}
+
+.comic-title {
+    /* font-size: 2.5em; /* ���������С */ */ font-weight: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis; /* ���ı����ʱ��ʾʡ�Ժ� (...) */
+    margin-top: 0.5rem;
+    margin-bottom: 0.5rem;
+    font-weight: bold;
+}
+
+.issue-number {
+    font-size: 1.2em;
+    margin-top: 5px;
+}
+
+.publisher-logo {
+    position: absolute;
+    top: 10px; /* ����logoλ�� */
+    right: 15px;
+    height: auto;
+    color: #fee;
+    font-size: 20px;
+    background: rgba(0, 0, 0, .4);
+}
+
+.tttt {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    /* ��͸�����������Ը�����Ҫ������ɫ��͸���� */
+    background-color: rgba(255, 255, 255, 0.8); /* ��ɫ��͸�� */
+    /* ���� background-color: rgba(0, 0, 0, 0.5); /* ��ɫ��͸�� */
+    /* ȷ������������֮�ϣ�Bootstrap Modal �� z-index ͨ���� 1050 */
+    z-index: 1050;
+    /* ʹ�� Flexbox �������� */
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap
+}
+
+.credits-overlay {
+    position: absolute;
+    bottom: 10px; /* ��������λ�� */
+    left: 0;
+    right: 0;
+    text-align: center;
+    color: white; /* ������ɫ */
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5); /* ������Ӱ */
+    font-size: 0.9em;
+    z-index: 1;
+}
+
+/* ����ԭ���Ļ�����ʽ�����߽�������ΪĬ��/�еȴ�С */
+.containerHead {
+    display: flex;
+    background-color: #fff;
+    border: 1px solid #e0e0e0;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    padding: 15px;
+    font-size: 16px;
+}
+    /* ���岻ͬ��С���� */
+    .containerHead.small {
+        max-width: 450px; /* ��С���� */
+        padding: 10px;
+        font-size: 12px;
+    }
+
+    .containerHead.medium {
+        max-width: 700px;
+        padding: 12px;
+        font-size: 14px;
+    }
+
+.details {
+    flex-grow: 1; /* ռ��ʣ��ռ� */
+    padding: 15px;
+}
+
+.comic-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.comic-last-read {
+    margin-top: 8px;
+    margin-bottom: 0;
+}
+
+/* ����Ϊ .cover-image, .details, .rating ��Ҳ������Ӧ��С���� */
+.containerHead.small .cover-image {
+    flex: 0 0 100px;
+    padding: 8px;
+}
+
+.containerHead.small .details h1 {
+    font-size: 16px;
+}
+
+.containerHead.small .details p {
+    font-size: 10px;
+}
+
+.collect-button {
+    background-color: red;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    font-size: 16px;
+    cursor: pointer;
+    font-weight: bold;
+    margin: 0,10px;
+}
+
+p {
+    font-size: 15px;
+}
+/* ... ������� .small �� .medium ����ʽ���� ... */
+
+.chapter-reader {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 8px 24px;
+}
+
+.chapter-reader-nav {
+    position: sticky;
+    z-index: 10;
+    background: rgba(255, 255, 255, 0.96);
+    border-bottom: 1px solid #e8e8e8;
+    padding: 10px 0;
+    margin-bottom: 12px;
+}
+
+.chapter-reader-nav.bottom {
+    position: static;
+    border-bottom: none;
+    border-top: 1px solid #e8e8e8;
+    margin-top: 16px;
+    margin-bottom: 0;
+}
+
+.chapter-reader-nav-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 12px;
+}
+
+.chapter-reader-info {
+    flex: 1 1 180px;
+    text-align: center;
+    min-width: 120px;
+}
+
+.chapter-reader-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #222;
+    word-break: break-word;
+}
+
+.chapter-reader-position {
+    font-size: 0.85rem;
+    color: #666;
+    margin-top: 2px;
+}
+
+.chapter-nav-btn {
+    min-width: 88px;
+    white-space: nowrap;
+}
+
+.chapter-images {
+    text-align: center;
+}
+
+.chapter-images img {
+    max-width: 100%;
+    height: auto;
+    vertical-align: top;
+}
+
+.chapter-end {
+    margin: 24px 0 8px;
+    color: #888;
+    font-size: 0.95rem;
+}
+
+@media (max-width: 600px) {
+    .chapter-reader-nav-inner {
+        gap: 6px;
+    }
+
+    .chapter-nav-btn {
+        min-width: 72px;
+        font-size: 0.875rem;
+        padding: 6px 10px;
+    }
+
+    .chapter-reader-info {
+        order: -1;
+        flex-basis: 100%;
+    }
+}

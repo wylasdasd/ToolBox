@@ -3,7 +3,7 @@ using System.Globalization;
 namespace CommonHelp;
 
 /// <summary>
-/// 颜色状态：Hex 数字、RGBA 分量（0–255）与 HSL 分量（H 0–360，S/L 0–100）。
+/// 功能职责：颜色状态快照（Hex 数字、RGBA 0–255、HSL：H 0–360，S/L 0–100）。
 /// </summary>
 public sealed record ColorState(
     string HexDigits,
@@ -25,30 +25,30 @@ public sealed record ColorState(
 }
 
 /// <summary>
-/// 颜色转换工具：十六进制、RGBA 与 HSL 之间的互转。
+/// 功能职责：HEX ↔ RGBA ↔ HSL 互转。不负责颜色选择 UI。
+/// 方法群组：规范化 Hex、从 Hex/RGBA 构建、分量钳制。
 /// </summary>
 public static class ColorConvertHelp
 {
     /// <summary>
-    /// 归一化用户输入的 Hex 颜色：去 # 前缀、截断到最多 8 位、转大写。
+    /// 功能作用：规范化 Hex 输入（去 #、截断到最多 8 位、转大写）。
     /// </summary>
+    /// <param name="value">用户输入的 Hex。</param>
+    /// <returns>规范化后的数字串；空白返回空串。</returns>
     public static string NormalizeHexDigits(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
             return string.Empty;
 
         var hex = value.Trim().TrimStart('#');
-        return hex.Length switch
-        {
-            <= 6 when hex.Length == 6 => hex.ToUpperInvariant(),
-            >= 8 => hex[..8].ToUpperInvariant(),
-            _ => hex.ToUpperInvariant()
-        };
+        return (hex.Length > 8 ? hex[..8] : hex).ToUpperInvariant();
     }
 
     /// <summary>
-    /// 解析 6 位（RGB，Alpha 视为 255）或 8 位（RGBA）Hex 为颜色状态（含 HSL 换算）。
+    /// 功能作用：解析 6 位 RGB 或 8 位 RGBA Hex；长度/格式非法时 Fail。
     /// </summary>
+    /// <param name="hexDigits">已规范化的 Hex 数字（不含 #）。</param>
+    /// <returns>成功时携带含 HSL 的颜色状态。</returns>
     public static Result<ColorState> FromHex(string hexDigits)
     {
         try
@@ -70,21 +70,30 @@ public static class ColorConvertHelp
     }
 
     /// <summary>
-    /// 由 RGBA 分量构造颜色状态；各分量自动钳制到 0–255。
+    /// 功能作用：从 RGBA 分量构建颜色状态；各分量钳制到 0–255。
     /// </summary>
+    /// <param name="r">红 0–255。</param>
+    /// <param name="g">绿 0–255。</param>
+    /// <param name="b">蓝 0–255。</param>
+    /// <param name="a">透明 0–255。</param>
+    /// <returns>含 Hex 与 HSL 的颜色状态。</returns>
     public static ColorState FromRgba(int r, int g, int b, int a) =>
         BuildFromRgba(ClampByte(r), ClampByte(g), ClampByte(b), ClampByte(a));
 
     /// <summary>
-    /// 钳制数值到 0–255 字节范围。
+    /// 功能作用：把值裁剪到 0–255。
     /// </summary>
+    /// <param name="value">任意整数。</param>
+    /// <returns>钳制后的字节范围整数。</returns>
     public static int ClampByte(int value) => Math.Clamp(value, 0, 255);
 
     /// <summary>
-    /// 透明度百分比（0–100）转 Alpha 字节值（0–255）。
+    /// 功能作用：透明度百分比（0–100）转 Alpha 字节（0–255）。
     /// </summary>
+    /// <param name="alphaPercent">百分比。</param>
+    /// <returns>Alpha 字节值。</returns>
     public static int AlphaPercentToByte(int alphaPercent) =>
-        (int)Math.Round(ClampByte(alphaPercent) * 255.0 / 100);
+        (int)Math.Round(Math.Clamp(alphaPercent, 0, 100) * 255.0 / 100);
 
     /// <summary>
     /// 由 RGBA 分量构造 Hex 数字与 HSL，组装成颜色状态。

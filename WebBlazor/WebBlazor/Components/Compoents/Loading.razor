@@ -1,0 +1,40 @@
+﻿@rendermode InteractiveServer
+@if (IsLoading)
+{
+    <div class="full-page-loader" id="server_loading"  role="status">
+        <div class="spinner-border text-primary "></div>
+        <div class="loading-message mt-3 text-primary">
+            @Title
+        </div>
+    </div>
+}
+@code
+{
+
+    protected override Task OnInitializedAsync()
+    {
+        return Task.CompletedTask;
+    }
+
+    [Parameter]
+    public string Title { get; set; } = "加载中...";
+    [Parameter]
+    public EventCallback<bool> IsLoadingChanged { get; set; }
+    private bool loading;
+    [Parameter]
+    public bool IsLoading
+    {
+        get => loading;
+        set
+        {
+            if (loading != value)
+            {
+                loading = value;
+                IsLoadingChanged.InvokeAsync(value);
+            
+            }
+        }
+    }
+
+
+}

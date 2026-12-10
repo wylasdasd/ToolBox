@@ -1,3 +1,4 @@
+using CommonHelp;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using ToolBox.Services.Ai;
@@ -8,6 +9,9 @@ public sealed class BrowserAiApiKeyService(
     IJSRuntime jsRuntime,
     NavigationManager navigationManager) : IAiApiKeyService
 {
+    /// <summary>与原 AiKeyLocalStorageCrypto 一致的密钥派生前缀，保证旧密文可继续解密。</summary>
+    private const string KeyMaterialPrefix = "ToolBox.AiKey.v1|";
+
     private static string StorageKey(AiProviderKind provider) =>
         $"toolbox_{AiProviderCatalog.GetApiKeyStorageName(provider)}";
 
@@ -21,7 +25,8 @@ public sealed class BrowserAiApiKeyService(
             if (stored == null)
                 return null;
 
-            if (!AiKeyLocalStorageCrypto.TryDecrypt(stored, OriginContext, out var plaintext) || plaintext == null)
+            if (!AesGcmCryptoHelp.TryDecrypt(stored, OriginContext, out var plaintext, KeyMaterialPrefix) ||
+                plaintext == null)
                 return null;
 
             return plaintext;
@@ -37,7 +42,7 @@ public sealed class BrowserAiApiKeyService(
         if (string.IsNullOrWhiteSpace(apiKey))
             throw new ArgumentException("API Key 不能为空。", nameof(apiKey));
 
-        var encrypted = AiKeyLocalStorageCrypto.Encrypt(apiKey.Trim(), OriginContext);
+        var encrypted = AesGcmCryptoHelp.Encrypt(apiKey.Trim(), OriginContext, KeyMaterialPrefix);
         await jsRuntime.InvokeVoidAsync("toolboxAiKeys.set", StorageKey(provider), encrypted);
     }
 

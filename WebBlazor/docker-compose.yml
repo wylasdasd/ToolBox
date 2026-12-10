@@ -1,0 +1,22 @@
+services:
+  webblazor:
+    build:
+      context: ..
+      dockerfile: WebBlazor/Dockerfile
+    image: webblazor:latest
+    ports:
+      - "${WEBBLAZOR_WEB_PORT:-8780}:8780"
+    environment:
+      ASPNETCORE_URLS: http://+:8780
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__Path: /app/data/SqliteDatabase.db
+      # 若通过域名/反向代理访问，改成实际对外 URL（末尾带 /）
+      Application__BaseUrl: http://localhost:8780/
+    volumes:
+      - webblazor-data:/app/data
+      - webblazor-logs:/app/logs
+    restart: unless-stopped
+
+volumes:
+  webblazor-data:
+  webblazor-logs:

@@ -1,0 +1,101 @@
+﻿@* @page "/comic/chapter_images" *@
+
+@using BlazorHelps.Layout
+@using Serilog
+@using System.Text
+@using System.Net
+@using global::BLL.BLLModels
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IStorage Storage
+@inject NavigationManager Navigation
+@inherits MyReactiveComponentBase<BaseViewModel>
+
+<WebBlazor.Components.Compoents.Loading @bind-IsLoading="IsLoading" />
+<div style="border:solid initial 1px;text-align:center;">
+    @foreach (var item in hrefs) 
+    {
+        <img alt="爬取的图片，因为网络问题不显示很正常" title="@imgData?.bname" src="@item">
+        @* IsLoading = false; *@
+        if (item == hrefs.Last())
+        {
+            <h3>结束</h3>
+        }
+    }
+
+</div>
+@code
+{
+
+    public SeeComicImages()
+    {
+
+    }
+    private List<string> hrefs = new List<string>();
+    private ImgData? imgData;
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (await Storage.ContainKeyAsync("ComicImageData"))
+        {
+            imgData = await Storage.LoadDataAsync<ImgData>("ComicImageData");
+            if (firstRender)
+            {
+                //(new InteractiveServerRenderMode(prerender: false))
+                //服务器模式下 不关预渲染这里过两次，第一次服务器第二次浏览器。只有浏览器才能读这个本地数据
+                await OnInitializedAsync();
+
+            }
+
+        }
+
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await OnIn();
+    }
+
+
+
+    public async Task OnIn()
+    {
+
+        hrefs.Clear();
+        if (imgData != null)
+        {
+            byte[] chineseBytes = Encoding.UTF8.GetBytes(imgData.path);
+            string encodedChineseString = Convert.ToBase64String(chineseBytes);
+
+            foreach (var item in imgData.files)
+            {
+                hrefs.Add(Navigation.BaseUri.TrimEnd('/') + "/comic/chapter_image/" + WebUtility.UrlEncode(encodedChineseString) + "/" + WebUtility.UrlEncode(item));
+
+                // 下面是服务器版本，服务器自带singlir 所以查询到就等于直接流式了（不过img 呈现就还得base64）
+                // 如果自己写singlir 发那玩意还是会自己转base64 不让传bytes ，要传bytes 只能写websocket
+                // 上面这个版本直接等价转发，传送的还是byte 不需要
+                // Uri imghref = new Uri("https:eu2.hamreus.com");
+                // imghref = new Uri(imghref, imgData.path);
+                // imghref = new Uri(imghref, item);
+
+                // if (!Http.DefaultRequestHeaders.Any(it => it.Key == "Referer"))
+                //     Http.DefaultRequestHeaders.Add("Referer", "https:tw.manhuagui.com/");
+
+                // var imgResponse = await Http.GetAsync(imghref);
+                // if (imgResponse.IsSuccessStatusCode)
+                // {
+                //     var imageBytes = await imgResponse.Content.ReadAsByteArrayAsync();
+                //     var contentType = imgResponse.Content.Headers.ContentType?.MediaType ?? "image/webp";
+                //     string base64String = Convert.ToBase64String(imageBytes);
+                //     hrefs.Add($"data:{contentType};base64,{base64String}");
+                // }
+                // else
+                // {
+                //     Log.Logger.Error($"Error fetching image: {imgResponse.StatusCode} - {await imgResponse.Content.ReadAsStringAsync()}");
+                // }
+                // IsLoading = false;
+                // StateHasChanged();
+            }
+            IsLoading = false;
+            StateHasChanged();
+        }
+    }
+}

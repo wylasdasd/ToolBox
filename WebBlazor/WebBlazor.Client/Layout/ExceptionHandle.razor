@@ -1,0 +1,25 @@
+﻿@using WebBlazor.Components
+
+<div @attributes="Attributes">
+    <MyErrorBoundary @ref="boundary">
+        <ChildContent>
+            @ChildContent
+        </ChildContent>
+        <ErrorContent>
+            @* <ExceptionView Exception="@boundary.CurrentException" HowToResume="(() => boundary.Recover())" /> *@
+                <div>
+                    异常发生，测试测试
+                </div>
+        </ErrorContent>
+    </MyErrorBoundary>
+</div>
+@code {
+    /// 这个抓不了全部错误
+    [Parameter(CaptureUnmatchedValues = true)]
+    public Dictionary<string, object> Attributes { get; set; }
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    private MyErrorBoundary boundary;
+}

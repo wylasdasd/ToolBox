@@ -44,7 +44,7 @@ Shared **不是 WASM 专属**：MAUI 通过 BlazorWebView 引用，Web 通过 `T
 
 ## Web Docker 部署
 
-- `Dockerfile`（多阶段 build + `aspnet:10.0` runtime）
+- `Dockerfile`（多阶段 build + `aspnet:11.0` runtime）
 - `docker-compose.yml`（默认宿主机端口 `18488` → 容器 `8080`）
 - `scripts/deploy-web-docker.ps1` / `.sh`：封装 `docker compose up/down/logs`
 - 注意：`dotnet publish` 勿 `--no-restore`；`RequiresAspNetWebAssets=true` 确保 `blazor.web.js` 等资源入包

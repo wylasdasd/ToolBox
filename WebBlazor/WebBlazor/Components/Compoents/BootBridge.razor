@@ -1,0 +1,47 @@
+@rendermode InteractiveServer
+@implements IDisposable
+
+<WebBlazor.Components.Compoents.Loading Title="wasm 加载中" @bind-IsLoading="showLoading" />
+
+@code {
+    /// <summary>测试用：WASM 通知后延迟多久再关首屏 loading（毫秒）。上线改为 0。</summary>
+    private const int HideLoadingDelayMs = 0;
+
+    private bool showLoading = true;
+    private DotNetObjectReference<BootBridge>? _dotNetRef;
+    private bool _registered;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_registered)
+            return;
+
+        _registered = true;
+        _dotNetRef = DotNetObjectReference.Create(this);
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("bootBridge.register", _dotNetRef);
+        }
+        catch
+        {
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnWasmReady(string source)
+    {
+        if (!showLoading)
+            return;
+
+        if (HideLoadingDelayMs > 0)
+            await Task.Delay(HideLoadingDelayMs);
+
+        showLoading = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        _dotNetRef?.Dispose();
+    }
+}

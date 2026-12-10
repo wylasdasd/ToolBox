@@ -3,7 +3,7 @@
     "toolbox": {
       "command": "C:/Program Files/dotnet/dotnet.exe",
       "args": [
-        "C:/a_code/work2/ToolBox/ToolBox.Mcp/bin/Release/net10.0/ToolBox.Mcp.dll"
+        "C:/a_code/work2/ToolBox/ToolBox.Mcp/bin/Release/net11.0/ToolBox.Mcp.dll"
       ],
       "disabled": false
     }

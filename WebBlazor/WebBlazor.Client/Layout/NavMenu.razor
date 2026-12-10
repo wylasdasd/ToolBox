@@ -1,0 +1,61 @@
+﻿<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid sidebar-brand" style="color:white">
+        漫画工具箱
+        <br><span class="nav-text">Blazor 混合应用</span>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="/">
+                <span class="bi bi-nav-login" aria-hidden="true"></span>
+                <span class="nav-text">用户登录</span>
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="/comic/search_comic">
+                <span class="bi bi-nav-search" aria-hidden="true"></span>
+                <span class="nav-text">漫画搜索</span>
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="charts" Match="NavLinkMatch.All">
+                <span class="bi bi-nav-chart" aria-hidden="true"></span>
+                <span class="nav-text">Skia 绘图</span>
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="BaseCavean">
+                <span class="bi bi-nav-palette" aria-hidden="true"></span>
+                <span class="nav-text">Skia 画布</span>
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="update_user_manage_map">
+                <span class="bi bi-nav-sliders" aria-hidden="true"></span>
+                <span class="nav-text">修改隐藏</span>
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="/comic/sync_meta">
+                <span class="bi bi-nav-sync" aria-hidden="true"></span>
+                <span class="nav-text">更新时间同步</span>
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="/database/backup">
+                <span class="bi bi-nav-database" aria-hidden="true"></span>
+                <span class="nav-text">数据库备份</span>
+            </NavLink>
+        </div>
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="/user/change_password">
+                <span class="bi bi-nav-key" aria-hidden="true"></span>
+                <span class="nav-text">修改密码</span>
+            </NavLink>
+        </div>
+    </nav>
+</div>

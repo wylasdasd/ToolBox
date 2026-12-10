@@ -16,7 +16,7 @@ public static class CalculationTools
     public static string TimestampFromUnix(string? unixSeconds = null, string? unixMilliseconds = null)
     {
         var result = TimestampConvertHelp.ParseUnix(unixSeconds, unixMilliseconds);
-        if (!result.Success)
+        if (!result.IsSuccess)
             return McpToolResponses.Error(result.Error ?? "Parse failed");
 
         return McpToolResponses.FromValue(new

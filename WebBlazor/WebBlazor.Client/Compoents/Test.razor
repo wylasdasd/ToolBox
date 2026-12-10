@@ -1,0 +1,26 @@
+﻿@rendermode InteractiveWebAssembly
+
+@code {
+    /// <summary>测试用：模拟 WASM 就绪偏慢（毫秒）。上线改为 0。</summary>
+    private const int WasmReadyDelayMs = 1500;
+
+    private bool _notified;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_notified)
+            return;
+
+        _notified = true;
+        try
+        {
+            if (WasmReadyDelayMs > 0)
+                await Task.Delay(WasmReadyDelayMs);
+
+            await JSRuntime.InvokeVoidAsync("bootBridge.notifyWasmReady", "Test-wasm");
+        }
+        catch
+        {
+        }
+    }
+}

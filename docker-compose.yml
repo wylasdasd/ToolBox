@@ -11,3 +11,24 @@ services:
       ASPNETCORE_URLS: http://+:8080
       App__DisableHttpsRedirection: "true"
     restart: unless-stopped
+
+  webblazor:
+    build:
+      context: .
+      dockerfile: WebBlazor/Dockerfile
+    image: webblazor:latest
+    ports:
+      - "${WEBBLAZOR_WEB_PORT:-8780}:8780"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8780
+      Database__Path: /app/data/SqliteDatabase.db
+      Application__BaseUrl: http://localhost:8780/
+    volumes:
+      - webblazor-data:/app/data
+      - webblazor-logs:/app/logs
+    restart: unless-stopped
+
+volumes:
+  webblazor-data:
+  webblazor-logs:

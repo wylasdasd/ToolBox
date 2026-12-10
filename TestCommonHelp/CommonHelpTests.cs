@@ -1,5 +1,4 @@
 using CommonHelp;
-using Microsoft.Extensions.Logging.Abstractions;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -84,31 +83,30 @@ public class CommonHelpTests
     }
 
     [Fact]
-    public async Task PutRequestAsync_OnTimeout_ReturnsDefaultInsteadOfThrowing()
+    public async Task PutJsonAsync_OnTimeout_ReturnsFailedResultInsteadOfThrowing()
     {
-        var service = new HttpService(
-            new FakeHttpClientFactory(new DelayedHandler(TimeSpan.FromMilliseconds(200))),
-            NullLogger<IHttpService>.Instance);
+        var service = new RequestHelp(
+            new FakeHttpClientFactory(new DelayedHandler(TimeSpan.FromMilliseconds(200))));
 
-        var result = await service.PutRequestAsync<SampleModel>(
+        var result = await service.PutJsonAsync<string, SampleModel>(
             "https://example.com/api/test",
             "{}",
-            timeoutSeconds: 0);
+            timeout: TimeSpan.FromMilliseconds(1));
 
-        Assert.Null(result);
+        Assert.False(result.IsSuccess);
+        Assert.Null(result.Value);
     }
 
     [Fact]
-    public async Task SendAsync_ReturnsRawResponse_WithoutSwallowingNonSuccess()
+    public async Task SendRawAsync_ReturnsRawResponse_WithoutSwallowingNonSuccess()
     {
-        var service = new HttpService(
-            new FakeHttpClientFactory(new FixedStatusHandler(HttpStatusCode.BadGateway, "raw body")),
-            NullLogger<IHttpService>.Instance);
+        var service = new RequestHelp(
+            new FakeHttpClientFactory(new FixedStatusHandler(HttpStatusCode.BadGateway, "raw body")));
 
-        using var response = await service.SendAsync(
+        using var response = await service.SendRawAsync(
             HttpMethod.Post,
             "https://example.com/api/test",
-            "{\"a\":1}");
+            new StringContent("{\"a\":1}", Encoding.UTF8, "application/json"));
 
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
         Assert.Equal("raw body", await response.Content.ReadAsStringAsync());

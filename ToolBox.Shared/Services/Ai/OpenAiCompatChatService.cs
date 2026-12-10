@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CommonHelp;
@@ -46,15 +47,15 @@ public sealed class OpenAiCompatChatService(IHttpService httpService) : IAiChatS
         if (request.JsonOnly && !request.JsonArrayOutput && request.Provider != AiProviderKind.DeepSeek)
             payload["response_format"] = new { type = "json_object" };
 
-        using var response = await httpService.SendAsync(
+        using var response = await httpService.SendRawAsync(
             HttpMethod.Post,
             AiProviderCatalog.GetChatCompletionsEndpoint(request.Provider).ToString(),
-            JsonSerializer.Serialize(payload),
-            timeoutSeconds: imageUrls.Count > 1 ? 5 * 60 : 3 * 60,
-            action: headers =>
+            new StringContent(payload.JsonSe(JsonExtensions.CompactRelaxedOptions), Encoding.UTF8, "application/json"),
+            timeout: TimeSpan.FromMinutes(imageUrls.Count > 1 ? 5 : 3),
+            configure: requestMessage =>
             {
-                headers.Authorization = new AuthenticationHeaderValue("Bearer", request.ApiKey.Trim());
-                ApplyProviderHeaders(headers, request.Provider);
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", request.ApiKey.Trim());
+                ApplyProviderHeaders(requestMessage.Headers, request.Provider);
             },
             cancellationToken: cancellationToken);
         var responseText = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -111,18 +112,20 @@ public sealed class OpenAiCompatChatService(IHttpService httpService) : IAiChatS
 
     internal static string TryExtractAssistantText(string responseText)
     {
-        using var doc = JsonDocument.Parse(responseText);
-        if (!doc.RootElement.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array)
+        if (!JsonElementHelp.TryParse(responseText, out var parsed) || parsed is null)
             return string.Empty;
 
-        if (choices.GetArrayLength() == 0)
+        using var doc = parsed;
+        var root = doc.RootElement;
+
+        if (!JsonElementHelp.TryGetArray(root, "choices", out var choices) || choices.GetArrayLength() == 0)
             return string.Empty;
 
         var first = choices[0];
-        if (!first.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.Object)
+        if (!JsonElementHelp.TryGetObject(first, "message", out var message))
             return string.Empty;
 
-        if (!message.TryGetProperty("content", out var contentNode))
+        if (!JsonElementHelp.TryGetProperty(message, "content", out var contentNode))
             return string.Empty;
 
         if (contentNode.ValueKind == JsonValueKind.String)
@@ -137,15 +140,12 @@ public sealed class OpenAiCompatChatService(IHttpService httpService) : IAiChatS
             if (item.ValueKind != JsonValueKind.Object)
                 continue;
 
-            if (item.TryGetProperty("type", out var typeNode) &&
-                typeNode.ValueKind == JsonValueKind.String &&
-                string.Equals(typeNode.GetString(), "text", StringComparison.OrdinalIgnoreCase) &&
-                item.TryGetProperty("text", out var textNode) &&
-                textNode.ValueKind == JsonValueKind.String)
+            var type = JsonElementHelp.GetString(item, "type");
+            var text = JsonElementHelp.GetString(item, "text");
+            if (string.Equals(type, "text", StringComparison.OrdinalIgnoreCase) &&
+                !string.IsNullOrWhiteSpace(text))
             {
-                var text = textNode.GetString();
-                if (!string.IsNullOrWhiteSpace(text))
-                    chunks.Add(text);
+                chunks.Add(text);
             }
         }
 

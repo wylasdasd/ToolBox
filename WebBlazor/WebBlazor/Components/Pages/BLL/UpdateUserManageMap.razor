@@ -1,0 +1,189 @@
+﻿@page "/update_user_manage_map"
+@using SqlSugar
+@using Tools.Models
+@attribute [StreamRendering]
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject SqlSugarClient SqlSugarClient
+<PageTitle>是否公开</PageTitle>
+
+<style>
+    table {
+        width: 80%; /* 设置表格宽度 */
+        border-collapse: collapse; /* 合并边框 */
+        margin: 20px auto;
+        table-layout: fixed; /* 固定表格布局，有助于换行 */
+    }
+
+    th, td {
+        border: 1px solid #ccc;
+        padding: 8px;
+        text-align: left;
+        word-wrap: break-word; /* 主要的换行规则 */
+        overflow-wrap: break-word; /* 现代写法 */
+    }
+
+
+</style>
+
+@if (forecasts == null)
+{
+    <p><em>没有登录。或者没有权限</em></p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <td>ComicId</td>
+                <th>title</th>
+                <th>是否公开</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var forecast in forecasts)
+            {
+                <tr>
+                    <td>@forecast.Id</td>
+                    <td>@forecast.ComicId</td>
+                    <td style="font-size:10px">@forecast.Title</td>
+                    <td>@forecast.IsPublicVisable</td>
+
+                    <td><button @onclick="()=>UpdateVisable(forecast)">@forecast.IsPublicVisable?"公开":"不公开"</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <button onclick="@NextPage">下一页</button>
+    <button onclick="@PrevPage">上一页</button>
+    <button onclick="@CurrentDay">当天</button>
+    <button onclick="@DeleteAll">删除所有记录</button>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ClientIp</th>
+                <td>UserAgent</td>
+                <th>LogId</th>
+                <th>时间</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var forecast in IpAccessLog)
+            {
+                <tr>
+                    <td>@forecast.ClientIp</td>
+                    <td>@forecast.UserAgent</td>
+                    <td>@forecast.LogId</td>
+                    <td>@forecast.AccessTime</td>
+                    @* <td><button @onclick="()=>UpdateIP(forecast)">无功能 </button></td> *@
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private PublicVisable[]? forecasts;
+    private IpAccessLog[]? IpAccessLog;
+    protected override async Task OnInitializedAsync()
+    {
+
+        try
+        {
+            var response = await Request.NewPostAsJsonAsync<string, List<PublicVisable>>("/manga/find_user_manager_mapping", "");
+            if(response.IsSuccess)
+                forecasts = response.Data.ToArray();
+            IpAccessLog =SqlSugarClient.Queryable<IpAccessLog>().OrderByDescending(iterator=>iterator.LogId).Take(50).ToArray(); ;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            throw ex;
+
+        }
+
+
+    }
+    // 表单提交失败（验证不通过）时的处理方法
+    private async Task UpdateVisable(PublicVisable vis)
+    {
+        UserMangaMapping mapping = new UserMangaMapping
+            {
+                Id = vis.Id,
+
+                IsPublicVisable = !vis.IsPublicVisable // 设置为不公开
+            };
+        var response = await Request.NewPost<UserMangaMapping>("/manga/update_user_manager_mapping", mapping);
+        await OnInitializedAsync();
+        StateHasChanged();
+    }
+
+    // 表单提交失败（验证不通过）时的处理方法
+    private async Task UpdateIP(IpAccessLog ip)
+    {
+
+        // IpAccessLog mapping = new IpAccessLog
+        //     {
+        //        LogId = ip.LogId
+        //     };
+        // var response = await Request.NewPost<IpAccessLog>("/manga/update_user_manager_mapping", mapping);
+        // await OnInitializedAsync();
+        StateHasChanged();
+    }
+
+    private int CurIndex = 1;
+
+    private async Task NextPage()
+    {
+ 
+
+        CurIndex = CurIndex + 1;
+        IpAccessLog = SqlSugarClient.Queryable<IpAccessLog>().OrderByDescending(iterator => iterator.LogId).ToPageList(CurIndex, 10).ToArray(); 
+        StateHasChanged();
+
+    }
+
+    private async Task PrevPage()
+    {
+        if (CurIndex == 1)
+            return;
+
+        CurIndex = CurIndex - 1;
+        IpAccessLog = SqlSugarClient.Queryable<IpAccessLog>().OrderByDescending(iterator => iterator.LogId).ToPageList(CurIndex, 10).ToArray();
+        StateHasChanged();
+  
+    }
+
+    private async Task CurrentDay()
+    {
+
+        IpAccessLog = SqlSugarClient.Queryable<IpAccessLog>()
+        .Where(it => it.AccessTime.Date == DateTime.UtcNow.Date)
+            .ToArray(); 
+
+        StateHasChanged();
+    
+    }
+
+    private async Task DeleteAll()
+    {
+
+        SqlSugarClient.Deleteable<IpAccessLog>().ExecuteCommand();
+        // .Where(it => it.AccessTime.Date == DateTime.UtcNow.Date)
+        //     .ToArray();
+        IpAccessLog = SqlSugarClient.Queryable<IpAccessLog>().OrderByDescending(iterator => iterator.LogId).ToPageList(CurIndex, 10).ToArray();
+   
+        StateHasChanged();
+
+    }
+
+    private class PublicVisable
+    {
+        public int Id { get; set; }
+        public string ComicId { get; set; }
+        public string? Title { get; set; }
+        public bool IsPublicVisable { get; set; }
+
+    }
+}

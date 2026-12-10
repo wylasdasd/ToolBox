@@ -1,0 +1,24 @@
+﻿
+
+
+
+<Router AppAssembly="typeof(Program).Assembly" AdditionalAssemblies="new[] { typeof(Client._Imports).Assembly }">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(WebBlazor.Client.Layout.MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+</Router>
+
+
+
+@code
+{
+  
+    private bool Loading = true;
+    protected override async Task OnInitializedAsync()
+    {
+
+     
+        StateHasChanged();
+    }
+}

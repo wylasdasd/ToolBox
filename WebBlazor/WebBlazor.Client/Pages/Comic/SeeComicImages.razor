@@ -1,0 +1,210 @@
+﻿@page "/comic/chapter_images/{ComicId}/{ChapterId}"
+@using BLL.BLLModels
+@using BLL.ComicBLL
+@using BlazorHelps.Layout
+@using Serilog
+@using System.Text
+@using System.Text.Json
+@using WebBlazor.Client.Services
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@inject NavigationManager Navigation
+@inject ComicCatalogCache CatalogCache
+@inherits MyReactiveComponentBase<BaseViewModel>
+@inject DecodeComicData DecodeComicData
+@layout NoNavLayout
+
+<Loading @bind-IsLoading="IsLoading" />
+
+<div class="chapter-reader">
+    @RenderChapterNav("top")
+
+    <div class="chapter-images">
+        @foreach (var item in hrefs)
+        {
+            <img alt="爬取的图片，因为网络问题不显示很正常" title="@imgData?.bname" src="@item">
+            <br>
+        }
+        @if (hrefs.Count > 0)
+        {
+            <p class="chapter-end">— 本章结束 —</p>
+        }
+    </div>
+
+    @RenderChapterNav("bottom")
+</div>
+
+@code {
+    private List<string> hrefs = new();
+    private ImgData? imgData;
+    private List<ChapterData> allChapters = new();
+    private string chapterTitle = "";
+    private string chapterPosition = "";
+    private string? prevChapterId;
+    private string? nextChapterId;
+    private string? _loadedChapterKey;
+
+    [Parameter]
+    public string ComicId { get; set; } = "";
+
+    [Parameter]
+    public string ChapterId { get; set; } = "";
+
+    private bool HasPrev => !string.IsNullOrEmpty(prevChapterId);
+    private bool HasNext => !string.IsNullOrEmpty(nextChapterId);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var key = $"{ComicId}/{ChapterId}";
+        if (string.IsNullOrEmpty(ComicId) || string.IsNullOrEmpty(ChapterId) || key == _loadedChapterKey)
+            return;
+
+        _loadedChapterKey = key;
+        IsLoading = true;
+        hrefs.Clear();
+        imgData = null;
+        chapterTitle = "";
+        chapterPosition = "";
+        prevChapterId = null;
+        nextChapterId = null;
+
+        await LoadChapterNavigationAsync();
+        await LoadImagesAsync();
+        await SaveReadProgressAsync();
+    }
+
+    private async Task LoadChapterNavigationAsync()
+    {
+        var chapters = CatalogCache.TryGetChapters(ComicId)
+            ?? await Storage.LoadDataAsync<List<ChapterData>>(ComicCatalogCache.ChaptersKey(ComicId));
+
+        if (chapters == null || chapters.Count == 0)
+        {
+            var res = await Request.NewGetAsync<ComicChapterPageResult>("/Chaptes/" + ComicId);
+            if (res.IsSuccess && res.Data?.Chapters != null)
+            {
+                chapters = res.Data.Chapters;
+                await Storage.SaveDataAsync(ComicCatalogCache.ChaptersKey(ComicId), chapters, ComicCatalogCache.StorageExpiry);
+                CatalogCache.UpdateChapters(ComicId, chapters);
+            }
+        }
+
+        allChapters = chapters?
+            .OrderBy(c => c.Index)
+            .ThenBy(c => c.Type)
+            .ToList() ?? new List<ChapterData>();
+
+        var current = allChapters.FirstOrDefault(c => c.ChapterId == ChapterId);
+        if (current != null)
+        {
+            chapterTitle = current.Title;
+            var idx = allChapters.IndexOf(current);
+            chapterPosition = $"第 {idx + 1} 话 / 共 {allChapters.Count} 话";
+            prevChapterId = idx > 0 ? allChapters[idx - 1].ChapterId : null;
+            nextChapterId = idx < allChapters.Count - 1 ? allChapters[idx + 1].ChapterId : null;
+        }
+    }
+
+    private async Task LoadImagesAsync()
+    {
+        try
+        {
+            var res = await Request.NewGetAsync<List<string>?>("/GetChapterImgScriptParamAsync/" + ComicId + "/" + ChapterId);
+            if (!res.IsSuccess || res.Data == null)
+            {
+                IsLoading = false;
+                StateHasChanged();
+                return;
+            }
+
+            var pagesParams = res.Data;
+            var cmdJsRes = await JSRuntime.InvokeAsync<string[]>("eval", pagesParams[3]);
+            var dataStr = await JSRuntime.InvokeAsync<string>(
+                "decodeComicWebParam", pagesParams[0], pagesParams[1], pagesParams[2], cmdJsRes, pagesParams[4], new object());
+            string jsonString = DecodeComicData.DecodeComicImgData(dataStr);
+            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            imgData = JsonSerializer.Deserialize<ImgData>(jsonString, options);
+
+            if (string.IsNullOrEmpty(chapterTitle) && !string.IsNullOrEmpty(imgData?.cname))
+                chapterTitle = imgData.cname;
+
+            hrefs.Clear();
+            if (imgData?.files != null)
+            {
+                byte[] chineseBytes = Encoding.UTF8.GetBytes(imgData.path);
+                string encodedChineseString = Convert.ToBase64String(chineseBytes);
+                var imageHost = Navigation.BaseUri.TrimEnd('/');
+
+                foreach (var item in imgData.files)
+                {
+                    hrefs.Add(imageHost + "/comic/chapter_image/"
+                        + Uri.EscapeDataString(encodedChineseString) + "/"
+                        + Uri.EscapeDataString(item));
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "加载章节图片失败 ComicId={ComicId} ChapterId={ChapterId}", ComicId, ChapterId);
+        }
+
+        IsLoading = false;
+        StateHasChanged();
+    }
+
+    private async Task SaveReadProgressAsync()
+    {
+        if (string.IsNullOrEmpty(ComicId) || string.IsNullOrEmpty(ChapterId))
+            return;
+
+        await Request.NewPost<SaveReadProgressDto>("/manga/read_progress", new SaveReadProgressDto
+        {
+            ComicId = ComicId,
+            ChapterId = ChapterId,
+            ChapterTitle = chapterTitle
+        });
+    }
+
+    private void GoPrev()
+    {
+        if (HasPrev)
+            Navigation.NavigateTo($"/comic/chapter_images/{ComicId}/{prevChapterId}");
+    }
+
+    private void GoNext()
+    {
+        if (HasNext)
+            Navigation.NavigateTo($"/comic/chapter_images/{ComicId}/{nextChapterId}");
+    }
+
+    private void GoBackToComic() => Navigation.NavigateTo($"/comic/{ComicId}");
+
+    private RenderFragment RenderChapterNav(string position) => __builder =>
+    {
+        <div class="chapter-reader-nav @position">
+            <div class="chapter-reader-nav-inner">
+                <button type="button" class="btn btn-outline-secondary chapter-nav-btn"
+                        disabled="@(!HasPrev)" @onclick="GoPrev">
+                    ← 上一话
+                </button>
+                <div class="chapter-reader-info">
+                    @if (!string.IsNullOrEmpty(chapterTitle))
+                    {
+                        <div class="chapter-reader-title">@chapterTitle</div>
+                    }
+                    @if (!string.IsNullOrEmpty(chapterPosition))
+                    {
+                        <div class="chapter-reader-position">@chapterPosition</div>
+                    }
+                </div>
+                <button type="button" class="btn btn-outline-secondary chapter-nav-btn"
+                        @onclick="GoBackToComic">
+                    目录
+                </button>
+                <button type="button" class="btn btn-outline-secondary chapter-nav-btn"
+                        disabled="@(!HasNext)" @onclick="GoNext">
+                    下一话 →
+                </button>
+            </div>
+        </div>
+    };
+}

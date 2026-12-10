@@ -3,8 +3,13 @@
   <Project Path="ToolBox.Tools/ToolBox.Tools.csproj" />
   <Project Path="ToolBox.Mcp/ToolBox.Mcp.csproj" />
   <Project Path="ToolBox.Shared/ToolBox.Shared.csproj" />
-  <Project Path="ToolBox/ToolBox.csproj" />
   <Project Path="ToolBox.Web/ToolBox.Web.csproj" />
   <Project Path="ToolBox.Web.Client/ToolBox.Web.Client.csproj" />
   <Project Path="TestCommonHelp/TestCommonHelp.csproj" />
+  <Project Path="Core/Tools/Tools.csproj" />
+  <Project Path="Core/BlazorHelps/BlazorHelps.csproj" />
+  <Project Path="Core/BLL/BLL.csproj" />
+  <Project Path="Core/ViewModel/ViewModel.csproj" />
+  <Project Path="WebBlazor/WebBlazor.Client/WebBlazor.Client.csproj" />
+  <Project Path="WebBlazor/WebBlazor/WebBlazor.csproj" />
 </Solution>

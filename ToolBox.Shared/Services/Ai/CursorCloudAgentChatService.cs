@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CommonHelp;
@@ -37,12 +38,12 @@ public sealed class CursorCloudAgentChatService(IHttpService httpService)
             ["model"] = new { id = model }
         };
 
-        using var createResponse = await httpService.SendAsync(
+        using var createResponse = await httpService.SendRawAsync(
             HttpMethod.Post,
             "https://api.cursor.com/v1/agents",
-            JsonSerializer.Serialize(payload),
-            timeoutSeconds: 5 * 60,
-            action: headers => headers.Authorization = new AuthenticationHeaderValue("Bearer", request.ApiKey.Trim()),
+            new StringContent(payload.JsonSe(JsonExtensions.CompactRelaxedOptions), Encoding.UTF8, "application/json"),
+            timeout: TimeSpan.FromMinutes(5),
+            configure: requestMessage => requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", request.ApiKey.Trim()),
             cancellationToken: cancellationToken);
         var createText = await createResponse.Content.ReadAsStringAsync(cancellationToken);
         if (!createResponse.IsSuccessStatusCode)
@@ -95,33 +96,26 @@ public sealed class CursorCloudAgentChatService(IHttpService httpService)
 
     private static (string AgentId, string RunId) ParseCreateResponse(string responseText)
     {
-        using var doc = JsonDocument.Parse(responseText);
+        if (!JsonElementHelp.TryParse(responseText, out var parsed) || parsed is null)
+            throw new InvalidOperationException("Cursor 创建 Agent 失败：响应格式无效。");
+
+        using var doc = parsed;
         var root = doc.RootElement;
 
-        if (!root.TryGetProperty("agent", out var agent) ||
-            !agent.TryGetProperty("id", out var agentIdNode) ||
-            agentIdNode.ValueKind != JsonValueKind.String)
+        if (!JsonElementHelp.TryGetObject(root, "agent", out var agent) ||
+            JsonElementHelp.GetString(agent, "id") is not { Length: > 0 } agentId)
         {
             throw new InvalidOperationException("Cursor 创建 Agent 失败：响应缺少 agent.id。");
         }
 
-        string? runId = null;
-        if (root.TryGetProperty("run", out var run) &&
-            run.TryGetProperty("id", out var runIdNode) &&
-            runIdNode.ValueKind == JsonValueKind.String)
-        {
-            runId = runIdNode.GetString();
-        }
-        else if (agent.TryGetProperty("latestRunId", out var latestRunIdNode) &&
-                 latestRunIdNode.ValueKind == JsonValueKind.String)
-        {
-            runId = latestRunIdNode.GetString();
-        }
+        var runId = JsonElementHelp.TryGetObject(root, "run", out var run)
+            ? JsonElementHelp.GetString(run, "id")
+            : JsonElementHelp.GetString(agent, "latestRunId");
 
         if (string.IsNullOrWhiteSpace(runId))
             throw new InvalidOperationException("Cursor 创建 Agent 失败：响应缺少 run.id。");
 
-        return (agentIdNode.GetString()!, runId);
+        return (agentId, runId);
     }
 
     private static async Task<string> PollRunResultAsync(
@@ -135,11 +129,11 @@ public sealed class CursorCloudAgentChatService(IHttpService httpService)
         while (DateTime.UtcNow < deadline)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            using var getResponse = await httpService.SendAsync(
+            using var getResponse = await httpService.SendRawAsync(
                 HttpMethod.Get,
                 $"https://api.cursor.com/v1/agents/{agentId}/runs/{runId}",
-                timeoutSeconds: 5 * 60,
-                action: headers => headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim()),
+                timeout: TimeSpan.FromMinutes(5),
+                configure: requestMessage => requestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim()),
                 cancellationToken: cancellationToken);
             var getText = await getResponse.Content.ReadAsStringAsync(cancellationToken);
             if (!getResponse.IsSuccessStatusCode)

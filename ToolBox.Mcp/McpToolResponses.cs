@@ -16,7 +16,7 @@ internal static class McpToolResponses
 
     public static string From<T>(Result<T> result)
     {
-        if (!result.Success)
+        if (!result.IsSuccess)
             return Error(result.Error ?? "Unknown error");
 
         return JsonSerializer.Serialize(result.Value, JsonOptions);

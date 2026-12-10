@@ -3,13 +3,17 @@ using System.Text;
 namespace CommonHelp;
 
 /// <summary>
-/// Base64 编解码工具：支持标准字母表与 URL-safe 字母表（-、_ 替换 +、/ 并去除 = 填充）。
+/// 功能职责：Base64 编解码，支持标准与 URL-safe 字母表。不负责文件/流。
+/// 方法群组：编码、解码。
 /// </summary>
 public static class Base64Help
 {
     /// <summary>
-    /// 将 UTF-8 文本编码为 Base64；useUrlSafe 时输出 URL-safe 字母表。
+    /// 功能作用：把 UTF-8 文本编码为 Base64；可选 URL-safe 字母表。
     /// </summary>
+    /// <param name="plainText">明文；null 当空串。</param>
+    /// <param name="useUrlSafe">true 时用 -/_ 并去掉填充。</param>
+    /// <returns>成功时为 Base64 文本；异常则 Fail。</returns>
     public static Result<string> Encode(string? plainText, bool useUrlSafe)
     {
         try
@@ -26,8 +30,11 @@ public static class Base64Help
     }
 
     /// <summary>
-    /// 将 Base64 文本解码为 UTF-8 字符串；useUrlSafe 时先还原字母表与填充。
+    /// 功能作用：把 Base64 解码为 UTF-8 文本；URL-safe 时先还原字母表与填充。
     /// </summary>
+    /// <param name="base64Text">Base64 文本；null 当空串。</param>
+    /// <param name="useUrlSafe">须与编码时一致。</param>
+    /// <returns>成功时为明文；格式错误则 Fail。</returns>
     public static Result<string> Decode(string? base64Text, bool useUrlSafe)
     {
         try
@@ -54,7 +61,7 @@ public static class Base64Help
     /// <summary>
     /// URL-safe 还原为标准 Base64：字符替换回退并按需补齐 = 填充。
     /// </summary>
-    private static string FromUrlSafe(string base64)
+    internal static string FromUrlSafe(string base64)
     {
         var restored = base64.Replace('-', '+').Replace('_', '/');
         var padding = 4 - (restored.Length % 4);

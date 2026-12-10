@@ -1,0 +1,169 @@
+﻿@page "/comic"
+@page "/comic/{ComicId}"
+@page "/comic/{ComicId}/{Title}"
+@using BLL.BLLModels
+@using BLL.ComicBLL
+@using BLL.DTO
+@using WebBlazor.Client.Services
+@inherits MyReactiveComponentBase<DisplayChapterVM>
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@inject NavigationManager Navigation
+@inject ComicCatalogCache CatalogCache
+@layout NoNavLayout
+
+<Loading @bind-IsLoading="IsLoading" />
+<div class="cards-flex-container">
+    @if (displayVm?.MangaData != null && displayVm?.Chapters != null)
+    {
+        <ComicCard
+            Size="default"
+            ViewModel="displayVm"
+            LookEvent="SeeDefaultChapter"
+            CollectEvent="CollectManage"
+            CanCollect="@CanCollect"
+            LastReadChapterId="@lastReadChapterId"
+            LastReadChapterTitle="@lastReadChapterTitle" />
+    }
+    else if (!IsLoading)
+    {
+        <div>可能因为网络问题爬取外网数据失败。建议F5重刷</div>
+    }
+</div>
+
+@code {
+    public bool CanCollect { get; set; }
+
+    [Parameter]
+    public string ComicId { get; set; } = "";
+
+    [Parameter]
+    public string Title { get; set; } = "";
+
+    private DisplayChapterVM displayVm = new();
+    private string? _loadedComicId;
+    private string? lastReadChapterId;
+    private string? lastReadChapterTitle;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (string.IsNullOrEmpty(ComicId))
+        {
+            IsLoading = false;
+            return;
+        }
+
+        if (ComicId == _loadedComicId && displayVm?.MangaData != null && displayVm.Chapters != null)
+        {
+            await LoadReadProgressAsync();
+            IsLoading = false;
+            return;
+        }
+
+        lastReadChapterId = null;
+        lastReadChapterTitle = null;
+
+        if (CatalogCache.TryGet(ComicId, out var cachedVm, out var cachedCollect))
+        {
+            UseWebSpider.RefreshLatestChapterFromChapters(cachedVm.MangaData, cachedVm.Chapters);
+            displayVm = cachedVm;
+            CanCollect = cachedCollect;
+            _loadedComicId = ComicId;
+            await LoadReadProgressAsync();
+            IsLoading = false;
+            return;
+        }
+
+        IsLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            var dc = new DisplayChapterVM();
+            dc.MangaData = await Storage.LoadDataAsync<MangaData>(ComicCatalogCache.MangaKey(ComicId));
+
+            if (dc.MangaData != null)
+            {
+                dc.Chapters = CatalogCache.TryGetChapters(ComicId)
+                    ?? await Storage.LoadDataAsync<List<ChapterData>?>(ComicCatalogCache.ChaptersKey(ComicId));
+
+                if (dc.Chapters == null || dc.Chapters.Count == 0)
+                {
+                    var res = await Request.NewGetAsync<ComicChapterPageResult>("/Chaptes/" + ComicId);
+                    if (res.IsSuccess && res.Data?.Chapters != null)
+                    {
+                        dc.Chapters = res.Data.Chapters;
+                        ApplyChapterPageUpdate(dc.MangaData, res.Data);
+                        await Storage.SaveDataAsync(ComicCatalogCache.ChaptersKey(ComicId), dc.Chapters, ComicCatalogCache.StorageExpiry);
+                        await Storage.SaveDataAsync(ComicCatalogCache.MangaKey(ComicId), dc.MangaData, ComicCatalogCache.StorageExpiry);
+                    }
+                }
+                else
+                {
+                    UseWebSpider.RefreshLatestChapterFromChapters(dc.MangaData, dc.Chapters);
+                }
+
+                if (CatalogCache.TryGet(ComicId, out _, out var cachedCollectStatus))
+                    CanCollect = cachedCollectStatus;
+                else
+                    CanCollect = (await Request.NewGetAsync("/manga/exist_manga/" + ComicId)).IsSuccess;
+
+                displayVm = dc;
+                CatalogCache.Set(ComicId, dc, CanCollect);
+            }
+
+            await LoadReadProgressAsync();
+        }
+        finally
+        {
+            _loadedComicId = ComicId;
+            IsLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadReadProgressAsync()
+    {
+        if (string.IsNullOrEmpty(ComicId))
+            return;
+
+        var res = await Request.NewGetAsync<UserMangaReadProgress>("/manga/read_progress/" + ComicId);
+        if (res.IsSuccess && res.Data != null)
+        {
+            lastReadChapterId = res.Data.LastReadChapterId;
+            lastReadChapterTitle = res.Data.LastReadChapterTitle;
+        }
+    }
+
+    public Task SeeDefaultChapter(string chapterId)
+    {
+        Navigation.NavigateTo($"/comic/chapter_images/{ComicId}/{chapterId}");
+        return Task.CompletedTask;
+    }
+
+    public async Task CollectManage(MangaData mangaData)
+    {
+        RetResponse<string> res;
+        if (CanCollect)
+            res = await Request.NewPost<CollectDTO>("/manga/delete_manga", new CollectDTO { mangaData = mangaData, user = new User { Id = 1 } });
+        else
+            res = await Request.NewPost<CollectDTO>("/manga/insert_manga", new CollectDTO { mangaData = mangaData, user = new User { Id = 1 } });
+
+        CanCollect = res.IsSuccess ? !CanCollect : CanCollect;
+        if (res.IsSuccess)
+            CatalogCache.SetCanCollect(ComicId, CanCollect);
+        else
+            await JSRuntime.InvokeVoidAsync("alert", res.Message);
+
+        StateHasChanged();
+    }
+
+    private static void ApplyChapterPageUpdate(MangaData manga, ComicChapterPageResult page)
+    {
+        if (!string.IsNullOrWhiteSpace(page.LatestChapter))
+            manga.LatestChapter = page.LatestChapter;
+        if (!string.IsNullOrWhiteSpace(page.Status))
+            manga.Status = page.Status;
+        if (page.LastUpdated != default && page.LastUpdated != DateTime.MinValue)
+            manga.LastUpdated = page.LastUpdated;
+    }
+}

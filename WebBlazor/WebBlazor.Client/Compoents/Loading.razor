@@ -1,0 +1,41 @@
+﻿@rendermode InteractiveWebAssembly
+@if (IsLoading)
+{
+
+       <div class="full-page-loader" role="status">
+        <div class="spinner-border text-primary "></div>
+        <div class="loading-message mt-3 text-primary">
+            加载中...
+        </div>
+    </div>
+}
+
+@code
+{
+
+    protected override Task OnInitializedAsync()
+    {
+        return Task.CompletedTask;
+    }
+
+
+    [Parameter]
+    public EventCallback<bool> IsLoadingChanged { get; set; }
+    private bool loading;
+    [Parameter]
+    public bool IsLoading
+    {
+        get => loading;
+        set
+        {
+            if (loading != value)
+            {
+                loading = value;
+                IsLoadingChanged.InvokeAsync(value);
+            
+            }
+        }
+    }
+
+
+}

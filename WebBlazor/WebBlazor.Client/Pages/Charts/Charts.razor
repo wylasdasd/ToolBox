@@ -1,0 +1,23 @@
+﻿@page "/charts"
+@rendermode InteractiveWebAssembly
+@inherits MyReactiveComponentBase<BaseViewModel>
+@inject IStorage Storage
+
+@if (OperatingSystem.IsBrowser())
+{
+    <WebBlazor.Client.Compoents.GeneralChart />
+    <WebBlazor.Client.Compoents.SkiaInput />
+}
+else
+{
+    <WebBlazor.Client.Compoents.Loading IsLoading="true" />
+}
+
+@code {
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = false;
+    }
+
+}

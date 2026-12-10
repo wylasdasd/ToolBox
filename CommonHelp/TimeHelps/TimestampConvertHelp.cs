@@ -4,12 +4,12 @@ using System.Globalization;
 namespace CommonHelp;
 
 /// <summary>
-/// 时区下拉选项：时区 Id 与展示标签。
+/// 功能职责：时区下拉选项（时区 Id 与展示标签）。
 /// </summary>
 public sealed record TimestampTimeZoneOption(string Id, string Label);
 
 /// <summary>
-/// 时间戳展示结果：秒/毫秒时间戳、指定时区本地时间、UTC 时间、ISO 8601 表示与相对当前时间的提示。
+/// 功能职责：时间戳展示结果（秒/毫秒戳、本地/UTC、ISO 8601、相对时间提示）。
 /// </summary>
 public sealed record TimestampDisplayResult(
     string UnixSeconds,
@@ -21,7 +21,8 @@ public sealed record TimestampDisplayResult(
     string RelativeHint);
 
 /// <summary>
-/// Unix 时间戳与日期时间互转工具：支持智能识别秒/毫秒、任意时区显示、ISO 8601 解析与相对时间提示。
+/// 功能职责：Unix 时间戳与日期时间互转。支持秒/毫秒识别、任意时区显示、ISO 8601 解析与相对时间提示。不负责 UI 控件。
+/// 方法群组：解析 Unix、解析日期时间、构建展示、时区标签。
 /// </summary>
 public static class TimestampConvertHelp
 {
@@ -31,8 +32,12 @@ public static class TimestampConvertHelp
     public static IReadOnlyList<TimestampTimeZoneOption> TimeZoneOptions { get; } = BuildTimeZoneOptions();
 
     /// <summary>
-    /// 解析 Unix 秒/毫秒时间戳（纯数字 ≥12 位按毫秒处理，否则按秒）；按 preferField 优先取值，失败时回退另一字段。
+    /// 功能作用：解析 Unix 秒/毫秒时间戳（≥12 位按毫秒）。按 preferField 优先取值，失败时回退另一字段。
     /// </summary>
+    /// <param name="unixSeconds">秒字段文本。</param>
+    /// <param name="unixMilliseconds">毫秒字段文本。</param>
+    /// <param name="preferField">优先使用的字段。</param>
+    /// <returns>成功时为 DateTimeOffset；空或非法则 Fail。</returns>
     public static Result<DateTimeOffset> ParseUnix(string? unixSeconds, string? unixMilliseconds, UnixFieldPrefer preferField)
     {
         if (string.IsNullOrWhiteSpace(unixSeconds) && string.IsNullOrWhiteSpace(unixMilliseconds))
@@ -54,14 +59,21 @@ public static class TimestampConvertHelp
     }
 
     /// <summary>
-    /// ParseUnix 的简化重载（优先秒字段）。
+    /// 功能作用：ParseUnix 的简化重载，优先秒字段。
     /// </summary>
+    /// <param name="unixSeconds">秒字段文本。</param>
+    /// <param name="unixMilliseconds">毫秒字段文本。</param>
+    /// <returns>成功时为 DateTimeOffset；空或非法则 Fail。</returns>
     public static Result<DateTimeOffset> ParseUnix(string? unixSeconds, string? unixMilliseconds) =>
         ParseUnix(unixSeconds, unixMilliseconds, UnixFieldPrefer.Seconds);
 
     /// <summary>
-    /// 由时区时间与/或 UTC 时间（支持 ISO 8601）解析出 DateTimeOffset；两者同时提供时校验偏差不超过 1 分钟。
+    /// 功能作用：由时区时间与/或 UTC 时间（支持 ISO 8601）解析 DateTimeOffset；两者同时提供时校验偏差不超过 1 分钟。
     /// </summary>
+    /// <param name="localTime">指定时区的墙上时间。</param>
+    /// <param name="utcTime">UTC 时间。</param>
+    /// <param name="timeZoneId">时区 Id。</param>
+    /// <returns>成功时为 DateTimeOffset；格式错误则 Fail。</returns>
     public static Result<DateTimeOffset> ParseFromTime(string? localTime, string? utcTime, string timeZoneId)
     {
         var hasLocal = !string.IsNullOrWhiteSpace(localTime);
@@ -97,8 +109,11 @@ public static class TimestampConvertHelp
     }
 
     /// <summary>
-    /// 构建指定时区下的完整展示信息（秒/毫秒戳、本地/UTC 时间、ISO 8601、相对时间提示）。
+    /// 功能作用：构建指定时区下的完整展示（秒/毫秒戳、本地/UTC、ISO 8601、相对时间提示）。
     /// </summary>
+    /// <param name="dto">已解析的时间。</param>
+    /// <param name="timeZoneId">展示用时区 Id。</param>
+    /// <returns>展示字段集合。</returns>
     public static TimestampDisplayResult BuildDisplay(DateTimeOffset dto, string timeZoneId)
     {
         var tz = FindTimeZone(timeZoneId);
@@ -117,8 +132,10 @@ public static class TimestampConvertHelp
     }
 
     /// <summary>
-    /// 生成时区下拉的展示标签（如 "China Standard Time (UTC+08:00)"）。
+    /// 功能作用：生成时区展示标签（如 China Standard Time (UTC+08:00)）。
     /// </summary>
+    /// <param name="timeZoneId">时区 Id。</param>
+    /// <returns>展示标签。</returns>
     public static string FormatLocalTimeLabel(string timeZoneId)
     {
         var tz = FindTimeZone(timeZoneId);
@@ -127,8 +144,11 @@ public static class TimestampConvertHelp
     }
 
     /// <summary>
-    /// 尝试把单个时间戳文本解析为 DateTimeOffset：纯数字 ≥12 位按毫秒，否则按秒；非法或越界返回 false。
+    /// 功能作用：尝试把单个时间戳文本解析为 DateTimeOffset。纯数字 ≥12 位按毫秒，否则按秒；非法或越界返回 false。
     /// </summary>
+    /// <param name="text">时间戳文本。</param>
+    /// <param name="dto">解析成功时的时间。</param>
+    /// <returns>解析成功为 true。</returns>
     public static bool TryParseUnixToken(string text, out DateTimeOffset dto)
     {
         dto = default;
@@ -335,7 +355,7 @@ public static class TimestampConvertHelp
 }
 
 /// <summary>
-/// 时间戳解析时优先使用的字段（秒或毫秒）。
+/// 功能职责：时间戳解析时优先使用的字段（秒或毫秒）。
 /// </summary>
 public enum UnixFieldPrefer
 {

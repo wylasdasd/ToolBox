@@ -1,0 +1,22 @@
+﻿@page "/BaseCavean"
+@rendermode InteractiveWebAssembly
+@inherits MyReactiveComponentBase<BaseViewModel>
+@inject IStorage Storage
+
+@if (OperatingSystem.IsBrowser())
+{
+    <WebBlazor.Client.Compoents.BaseCavean />
+}
+else
+{
+    <WebBlazor.Client.Compoents.Loading IsLoading="true" />
+}
+
+@code {
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = false;
+    }
+
+}

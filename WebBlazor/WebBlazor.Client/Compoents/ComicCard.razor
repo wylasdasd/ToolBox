@@ -1,0 +1,216 @@
+﻿@using BLL.BLLModels
+@using BLL.ComicBLL
+@using ViewModel.BussinesViewModels
+@using WebBlazor.Client.Services
+@inherits ReactiveComponentBase<DisplayChapterVM>
+@inject ComicCatalogCache CatalogCache
+@rendermode InteractiveWebAssembly
+<div    class="containerHead @SizeClass" >
+    <div >
+        <img src="@ViewModel.MangaData.CoverImageUrl" alt="@ViewModel.MangaData.Title">
+        <div style="text-align: center; font-size: 12px; color: #333; margin-top: 5px;">更新至 @ViewModel.MangaData.LatestChapter</div>
+    </div>
+    <div class="details">
+        <h5>@ViewModel.MangaData.Title</h5>
+        <p>
+            状态: <span class="status">@ViewModel.MangaData.Status</span>
+            <span class="update-info">@FormatUpdateInfo(ViewModel.MangaData)</span>
+        </p>
+        <p class="meta-info">
+            年份: @ViewModel.MangaData.Year 年 地区: @ViewModel.MangaData.Region  漫画类型: @ViewModel.MangaData.Genre
+        </p>
+        <p class="meta-info">
+            作者:  @ViewModel.MangaData.Author
+        </p>
+        <p class="alias">
+            别名: @ViewModel.MangaData.AlternativeTitles
+        </p>
+        <div >
+            <p >
+                简介: @ViewModel.MangaData.Synopsis
+                @* <a href="#" class="more-link">[详情]</a> *@
+            </p>    
+
+        </div>
+
+        <div class="comic-action-row">
+            <button @onclick="() =>LookDefaultChapter(resumeChapterId)" class="btn btn-danger px-4 py-3">@ReadButtonText</button>
+            @if (CanCollect)
+            {
+                <button @onclick="() =>CollectManage()" class="btn btn-danger px-4 py-3">取消收藏</button>
+            }
+            else
+            {
+                <button @onclick="() =>CollectManage()" class="btn btn-danger px-4 py-3">收藏</button>
+            }
+        </div>
+        @if (!string.IsNullOrEmpty(LastReadChapterTitle))
+        {
+            <p class="meta-info comic-last-read">上次读到：@LastReadChapterTitle</p>
+        }
+
+    </div>
+
+</div>
+
+<div class="containerHead @SizeClass" style="margin-top:15px">
+    <div class="chapter-section-bootstrap ">
+        @foreach (var cate in ChapterCate)
+        {
+            <div class="chapter-category">
+                <div class="category-header-custom">@cate.Key</div>
+                <div class="row row-cols-auto gx-4 gy-4">
+                    @foreach (var chapter in cate)
+                    {
+                        @if (chapter.ChapterId == LastReadChapterId)
+                        {
+                            <div class="col">
+                                <button type="button" class="btn chapter-button-custom position-relative" @onclick="() =>LookDefaultChapter(chapter.ChapterId)">
+                                    @chapter.Title<br><span>@($"{chapter.PageCount}p")</span>
+                                    <span class="new-badge-custom">续</span>
+                                </button>
+                            </div>
+                        }
+                        else if (chapter.Index == cate.Max(p => p.Index))
+                        {
+                            <div class="col">
+                                <button type="button" class="btn chapter-button-custom position-relative" @onclick="() =>LookDefaultChapter(chapter.ChapterId)">
+                                    @chapter.Title<br><span>@($"{chapter.PageCount}p")</span>
+                                    <span class="new-badge-custom">新</span>
+                                </button>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="col">
+                                <button type="button" class="btn chapter-button-custom" @onclick="() =>LookDefaultChapter(chapter.ChapterId)">
+                                    @chapter.Title<br><span>@($"{chapter.PageCount}p")</span>
+                                </button>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        }
+
+    </div>
+</div>
+
+
+@code{
+    [Parameter]
+    public string Size { get; set; } = "default";
+    private string SizeClass => Size switch
+    {
+        "small" => "small",
+        "medium" => "medium",
+        _ => "", // 默认不添加额外类
+    };
+
+
+    [Parameter]
+    public EventCallback<string> LookEvent { get; set; }
+
+    [Parameter]
+    public EventCallback<MangaData> CollectEvent { get; set; }
+
+    [Parameter]
+    public bool CanCollect { get; set; }
+
+    [Parameter]
+    public string? LastReadChapterId { get; set; }
+
+    [Parameter]
+    public string? LastReadChapterTitle { get; set; }
+
+    IEnumerable<IGrouping<string, ChapterData>> ChapterCate { get; set; } = Enumerable.Empty<IGrouping<string, ChapterData>>();
+
+    public string firstchapterId { get; set; } = "";
+    private string resumeChapterId = "";
+    private string ReadButtonText => !string.IsNullOrEmpty(LastReadChapterId)
+        && ViewModel?.Chapters?.Any(c => c.ChapterId == LastReadChapterId) == true
+        ? "继续阅读"
+        : "开始阅读";
+
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (ViewModel?.Chapters == null || ViewModel.MangaData == null || ViewModel.Chapters.Count == 0)
+            return;
+
+        UseWebSpider.RefreshLatestChapterFromChapters(ViewModel.MangaData, ViewModel.Chapters);
+
+        ChapterCate = ViewModel.Chapters.OrderByDescending(s => s.Index).ThenBy(s => s.Type).GroupBy(p => p.Type);
+        if (!ChapterCate.Any())
+            return;
+
+        firstchapterId = ChapterCate.First().First().ChapterId;
+
+        var flatList = ChapterCate
+            .SelectMany(g => g)
+            .OrderBy(c => c.Index)
+            .ThenBy(c => c.Type)
+            .ToList();
+
+        for (int i = 0; i < flatList.Count; i++)
+        {
+            flatList[i].PrevChapterId = i > 0 ? flatList[i - 1].ChapterId : string.Empty;
+            flatList[i].AfterChapterId = i < flatList.Count - 1 ? flatList[i + 1].ChapterId : string.Empty;
+        }
+
+        await Storage.SaveDataAsync(
+            ComicCatalogCache.ChaptersKey(ViewModel.MangaData.ComicId),
+            flatList,
+            ComicCatalogCache.StorageExpiry);
+        CatalogCache.UpdateChapters(ViewModel.MangaData.ComicId, flatList);
+        UpdateResumeChapter(flatList);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (ViewModel?.Chapters == null || ViewModel.Chapters.Count == 0)
+            return;
+
+        var flatList = ViewModel.Chapters
+            .OrderBy(c => c.Index)
+            .ThenBy(c => c.Type)
+            .ToList();
+        UpdateResumeChapter(flatList);
+    }
+
+    private void UpdateResumeChapter(List<ChapterData> flatList)
+    {
+        if (!string.IsNullOrEmpty(LastReadChapterId) && flatList.Any(c => c.ChapterId == LastReadChapterId))
+            resumeChapterId = LastReadChapterId;
+        else if (!string.IsNullOrEmpty(firstchapterId))
+            resumeChapterId = firstchapterId;
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        return base.OnAfterRenderAsync(firstRender);
+    }
+
+
+
+
+    public async Task LookDefaultChapter(string chapterId)
+    {
+        await LookEvent.InvokeAsync(chapterId);
+    }
+
+    public async Task CollectManage(bool IsDelete =false)
+    {
+        await CollectEvent.InvokeAsync(ViewModel?.MangaData);
+    }
+
+    private static string FormatUpdateInfo(MangaData manga)
+    {
+        var chapter = string.IsNullOrWhiteSpace(manga.LatestChapter) ? "—" : manga.LatestChapter;
+        if (manga.LastUpdated == DateTime.MinValue)
+            return $"更新至 {chapter}";
+
+        return $"最近于 {manga.LastUpdated:yyyy-MM-dd HH:mm} 更新至 {chapter}";
+    }
+}

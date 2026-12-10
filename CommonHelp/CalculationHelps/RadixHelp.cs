@@ -4,8 +4,8 @@ using System.Text;
 namespace CommonHelp;
 
 /// <summary>
-/// Radix conversion for bases 2–128 using a fixed 128-character digit alphabet.
-/// Digits 0–35 match .NET <see cref="Convert"/> (0-9, A-Z).
+/// 功能职责：2–128 进制互转（固定 128 字符字母表；0–35 与 .NET <see cref="Convert"/> 一致）。不负责负数。
+/// 方法群组：批量换算、解析/格式化、字母表查询、清空结果。
 /// </summary>
 public static class RadixHelp
 {
@@ -18,6 +18,11 @@ public static class RadixHelp
     public static IReadOnlyList<int> ProgrammerBases { get; } =
         [2, 8, 10, 16, 32, 64, 128];
 
+    /// <summary>
+    /// 功能作用：取指定进制使用的字符集（如 16 进制返回 0-9A-F）。
+    /// </summary>
+    /// <param name="radix">进制，须在 2–128。</param>
+    /// <returns>该进制字母表前缀。</returns>
     public static string GetDigitAlphabet(int radix)
     {
         ValidateRadix(radix);
@@ -31,8 +36,11 @@ public static class RadixHelp
         $"32–128 进制数字符表（前 {Math.Min(48, MaxRadix)} 个）：{GetDigitAlphabet(Math.Min(48, MaxRadix))}…";
 
     /// <summary>
-    /// 将一个输入值从 fromBase 进制解析后，批量换算为所有常用进制的表示。
+    /// 功能作用：把 fromBase 进制输入批量换算为常用进制（2/8/10/16/32/64/128）。
     /// </summary>
+    /// <param name="value">源进制文本；空白则各进制为空串。</param>
+    /// <param name="fromBase">源进制。</param>
+    /// <returns>成功时携带各进制字符串；解析失败则 Fail。</returns>
     public static Result<RadixConvertResult> ConvertFrom(string? value, int fromBase)
     {
         try
@@ -54,13 +62,20 @@ public static class RadixHelp
     }
 
     /// <summary>
-    /// 清空结果：返回所有支持进制的空字符串映射。
+    /// 功能作用：清空各进制输出（UI 重置用）。
     /// </summary>
+    /// <returns>全部常用进制映射为空串的结果。</returns>
     public static RadixConvertResult ClearRadixValues() => new(EmptyValues());
 
     private static Dictionary<int, string> EmptyValues() =>
         ProgrammerBases.ToDictionary(b => b, _ => string.Empty);
 
+    /// <summary>
+    /// 功能作用：把指定进制字符串解析为 BigInteger。2/8/10/16 走内置快路径；暂不支持负数。
+    /// </summary>
+    /// <param name="value">源进制文本。</param>
+    /// <param name="radix">进制。</param>
+    /// <returns>解析后的整数；空白为 0。</returns>
     public static BigInteger Parse(string value, int radix)
     {
         ValidateRadix(radix);
@@ -95,13 +110,20 @@ public static class RadixHelp
         return result;
     }
 
+    /// <summary>
+    /// 功能作用：把 BigInteger 格式化为指定进制字符串。
+    /// </summary>
+    /// <param name="value">整数。</param>
+    /// <param name="radix">目标进制。</param>
+    /// <param name="upperCaseForHex">16 进制是否大写。</param>
+    /// <returns>目标进制文本；0 返回 "0"。</returns>
     public static string Format(BigInteger value, int radix, bool upperCaseForHex = true)
     {
         ValidateRadix(radix);
         if (value.IsZero)
             return "0";
 
-        if (radix is 2 or 8 or 10 or 16 && value >= long.MinValue && value <= long.MaxValue)
+        if (radix is 2 or 8 or 10 or 16 && value > BigInteger.Zero && value <= long.MaxValue)
         {
             var s = Convert.ToString((long)value, radix);
             return radix == 16 && upperCaseForHex ? s.ToUpperInvariant() : s;
@@ -171,6 +193,6 @@ public static class RadixHelp
 }
 
 /// <summary>
-/// 进制批量换算结果：各常用进制（2/8/10/16/32/64/128）对应的字符串表示。
+/// 功能职责：进制批量换算结果，各常用进制对应的字符串表示。
 /// </summary>
 public sealed record RadixConvertResult(IReadOnlyDictionary<int, string> ValuesByRadix);

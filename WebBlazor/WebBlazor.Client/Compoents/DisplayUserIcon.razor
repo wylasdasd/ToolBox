@@ -1,0 +1,37 @@
+﻿@using BLL.BLLModels
+@using ReactiveUI
+@using System.Reactive.Disposables;
+@using ViewModel.BussinesViewModels
+@inherits MyReactiveComponentBase<LayoutVM>
+@inject LayoutVM LayoutVM;
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+<h5>@_displayName</h5>
+
+@code {
+
+    CompositeDisposable _subscriptions = new CompositeDisposable();
+    private string _displayName = "匿名用户";
+   
+    protected async override Task OnInitializedAsync()
+    {
+       LayoutVM.WhenAnyValue(x => x.UserBS)
+          .Subscribe(_ =>
+          InvokeAsync(UpdateDisplayName)
+          )
+          .DisposeWith(_subscriptions);
+
+        await UserSessionHelper.LoadValidUserAsync(Storage, LayoutVM);
+        UpdateDisplayName();
+    }
+
+    private void UpdateDisplayName()
+    {
+        _displayName = string.IsNullOrEmpty(LayoutVM?.UserBS?.UserName) ? "匿名用户" : LayoutVM.UserBS.UserName;
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _subscriptions?.Dispose();
+    }
+}

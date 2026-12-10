@@ -5,13 +5,17 @@ using System.Text.RegularExpressions;
 namespace CommonHelp;
 
 /// <summary>
-/// 编码工具：常用文本编码表（UTF-8/GBK/Big5 等）的获取，以及十六进制字符串与字节数组的互转。
+/// 功能职责：常用文本编码表获取，以及 Hex 字符串与字节数组互转。不负责业务编码选择。
+/// 方法群组：取 Encoding、解析 Hex、格式化 Hex。
 /// </summary>
 public static partial class EncodingHelp
 {
     /// <summary>\xNN C 转义序列匹配（源生成正则，避免运行时解析模式）。</summary>
     [GeneratedRegex(@"\\x([0-9a-fA-F]{2})")]
     private static partial Regex HexEscapeRegex();
+    /// <summary>
+    /// 功能职责：编码选项（Id、展示名、传给 <see cref="Encoding.GetEncoding(string)"/> 的名称）。
+    /// </summary>
     public sealed record EncodingOption(string Id, string Label, string CodePageName);
 
     /// <summary>文本 ↔ Hex 等工具常用编码。</summary>
@@ -34,8 +38,10 @@ public static partial class EncodingHelp
     }
 
     /// <summary>
-    /// 按编码 Id（如 "gbk"）获取 Encoding；未知 Id 回退 UTF-8。
+    /// 功能作用：按编码 Id（如 "gbk"）取 Encoding；未知 Id 回退 UTF-8。静态构造会注册 CodePages 提供程序。
     /// </summary>
+    /// <param name="id">编码 Id。</param>
+    /// <returns>对应 Encoding；未知则 UTF-8。</returns>
     public static Encoding GetEncoding(string id)
     {
         var option = TextHexEncodings.FirstOrDefault(o =>
@@ -47,19 +53,23 @@ public static partial class EncodingHelp
     }
 
     /// <summary>
-    /// 将十六进制字符串解析为字节数组；容忍 0x/\x 前缀、空格、-、, 分隔符与 \xNN C 转义序列。
-    /// expectedSize 大于 0 时校验字节数。
+    /// 功能作用：把十六进制字符串解析为字节；容忍 0x/\x 前缀、空格、-、, 与 \xNN C 转义。expectedSize 大于 0 时校验字节数。
     /// </summary>
+    /// <param name="input">Hex 文本。</param>
+    /// <param name="expectedSize">期望字节数；0 表示不校验。</param>
+    /// <returns>解析得到的字节数组。</returns>
     public static byte[] ParseHexBytes(string input, int expectedSize = 0)
     {
         if (string.IsNullOrWhiteSpace(input))
             throw new FormatException("请输入 Hex 内容。");
 
         byte[] bytes;
-        var matches = HexEscapeRegex().Matches(input);
-        if (matches.Count > 0)
+        if (input.Contains("\\x", StringComparison.OrdinalIgnoreCase) &&
+            HexEscapeRegex().Matches(input) is { Count: > 0 } matches)
         {
-            bytes = matches.Select(m => byte.Parse(m.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToArray();
+            bytes = new byte[matches.Count];
+            for (var i = 0; i < matches.Count; i++)
+                bytes[i] = byte.Parse(matches[i].Groups[1].ValueSpan, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         }
         else
         {
@@ -101,23 +111,29 @@ public static partial class EncodingHelp
     }
 
     /// <summary>
-    /// 将字节数组格式化为十六进制字符串，字节间以空格分隔。
+    /// 功能作用：把字节数组格式化为空格分隔的 Hex 字符串。
     /// </summary>
+    /// <param name="bytes">字节。</param>
+    /// <param name="uppercaseHex">是否大写。</param>
+    /// <returns>空格分隔 Hex；空数组返回空串。</returns>
     public static string FormatHexBytes(byte[] bytes, bool uppercaseHex = true)
     {
         if (bytes.Length == 0)
             return string.Empty;
 
-        // Convert.ToHexString 一次成型，再按 2 字符插空格，避免逐字节 ToString 的中间字符串
-        var hex = uppercaseHex ? Convert.ToHexString(bytes) : Convert.ToHexStringLower(bytes);
-        var sb = new StringBuilder(hex.Length + bytes.Length - 1);
-        for (var i = 0; i < hex.Length; i += 2)
+        return string.Create(bytes.Length * 3 - 1, (bytes, uppercaseHex), static (span, state) =>
         {
-            if (i > 0)
-                sb.Append(' ');
-            sb.Append(hex, i, 2);
-        }
+            var alphabet = state.uppercaseHex ? "0123456789ABCDEF" : "0123456789abcdef";
+            var src = state.bytes;
+            for (var i = 0; i < src.Length; i++)
+            {
+                if (i > 0)
+                    span[i * 3 - 1] = ' ';
 
-        return sb.ToString();
+                var b = src[i];
+                span[i * 3] = alphabet[b >> 4];
+                span[i * 3 + 1] = alphabet[b & 0x0F];
+            }
+        });
     }
 }

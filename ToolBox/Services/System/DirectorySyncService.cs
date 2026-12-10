@@ -39,7 +39,6 @@ public sealed class DirectorySyncService : IDirectorySyncService
         foreach (var file in plan.FilesToCopy)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            FileHelp.EnsureDirectoryExists(file.TargetPath);
 
             await using var sourceStream = new FileStream(
                 file.SourcePath,
@@ -48,13 +47,8 @@ public sealed class DirectorySyncService : IDirectorySyncService
                 FileShare.Read,
                 81920,
                 FileOptions.Asynchronous | FileOptions.SequentialScan);
-            await using var targetStream = new FileStream(
-                file.TargetPath,
-                FileMode.Create,
-                FileAccess.Write,
-                FileShare.None,
-                81920,
-                FileOptions.Asynchronous | FileOptions.SequentialScan);
+            // CreateFileStream：FileMode.Create + Write + FileShare.None + 81920 缓冲 + 异步顺序扫描，并自动确保父目录存在
+            await using var targetStream = FileHelp.CreateFileStream(file.TargetPath);
 
             await sourceStream.CopyToAsync(targetStream, 81920, cancellationToken);
             await targetStream.FlushAsync(cancellationToken);
@@ -171,7 +165,7 @@ public sealed class DirectorySyncService : IDirectorySyncService
     {
         var normalizedRoot = NormalizePathForExistenceCheck(rootPath);
         var files = new Dictionary<string, FileInfo>(StringComparer.OrdinalIgnoreCase);
-        foreach (var filePath in Directory.EnumerateFiles(normalizedRoot, "*", SearchOption.AllDirectories))
+        foreach (var filePath in FileHelp.GetFilesRecursively(normalizedRoot, "*"))
         {
             cancellationToken.ThrowIfCancellationRequested();
             var relativePath = Path.GetRelativePath(normalizedRoot, filePath);

@@ -34,9 +34,12 @@ public static class JsonFormatService
     /// </summary>
     public static Result<JsonFormatOutputResult> Process(string? input, bool indent, bool sortKeys)
     {
+        if (!JsonElementHelp.TryParse(input, out var parsed) || parsed is null)
+            return Result<JsonFormatOutputResult>.Fail("输入为空或不是有效的 JSON。");
+
         try
         {
-            using var doc = JsonDocument.Parse(input ?? string.Empty);
+            using var doc = parsed;
             var options = new JsonWriterOptions { Indented = indent };
             using var stream = new MemoryStream();
             using (var writer = new Utf8JsonWriter(stream, options))
@@ -57,14 +60,12 @@ public static class JsonFormatService
     /// </summary>
     public static Result<JsonValidateResult> Validate(string? input)
     {
-        try
+        if (!JsonElementHelp.TryParse(input, out var parsed) || parsed is null)
+            return Result<JsonValidateResult>.Fail("输入为空或不是有效的 JSON。");
+
+        using (parsed)
         {
-            _ = JsonDocument.Parse(input ?? string.Empty);
             return Result<JsonValidateResult>.Ok(new JsonValidateResult("JSON 校验通过。"));
-        }
-        catch (Exception ex)
-        {
-            return Result<JsonValidateResult>.Fail(ex.Message);
         }
     }
 
@@ -76,9 +77,12 @@ public static class JsonFormatService
         if (string.IsNullOrWhiteSpace(jsonPath))
             return Result<JsonPathQueryResult>.Fail("JSONPath 为空。");
 
+        if (!JsonElementHelp.TryParse(input, out var parsed) || parsed is null)
+            return Result<JsonPathQueryResult>.Fail("输入为空或不是有效的 JSON。");
+
         try
         {
-            using var doc = JsonDocument.Parse(input ?? string.Empty);
+            using var doc = parsed;
             var matches = EvaluateJsonPath(doc.RootElement, jsonPath.Trim());
             if (matches.Count == 0)
                 return Result<JsonPathQueryResult>.Ok(new JsonPathQueryResult("未匹配到结果。", true));

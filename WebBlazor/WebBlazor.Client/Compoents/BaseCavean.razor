@@ -1,0 +1,65 @@
+﻿@using SkiaSharp.Views.Blazor
+
+@inherits ReactiveComponentBase<BaseViewModel>
+x刻度单位数字
+<input @bind:event="oninput" @bind="DigitalUnitX" />
+y刻度单位数字
+<input @bind:event="oninput" @bind="DigitalUnitY" />
+x刻度间隔单位
+<input @bind:event="oninput" @bind="TickSpacingX" />
+y刻度间隔单位
+<input @bind:event="oninput" @bind="TickSpacingY" />
+<button class="btn btn-primary" @onclick="更新">更新</button>
+<button class="btn btn-primary" @onclick="左移">左移</button>
+<button class="btn btn-primary" @onclick="右移">右移</button>
+<button class="btn btn-primary" @onclick="上移">上移</button>
+<button class="btn btn-primary" @onclick="下移">下移</button>
+<div style="border: 1px solid black;@canvasStyle;">
+    <SKCanvasView  OnPaintSurface="OnPaintSurface" 
+    @onmousemove="Onmousemove"
+    @onclick="OnClickImg"
+    @onmouseleave="Onmouseleave"
+    @onmouseover="Onmouseover"
+    @onwheel="Onmousewheel"
+    @ref="canvasView"
+    style=@canvasStyle />
+</div>
+<p>
+    ScreenX = @ScreenX;
+    ScreenY = @ScreenY;
+    ClientX = @ClientX;
+    ClientY = @ClientY;
+    OffsetX = @OffsetX;
+    OffsetY = @OffsetY;
+    PageX = @PageX;
+    PageY = @PageY;
+    MovementX = @MovementX;
+    MovementY = @MovementY;
+</p>
+
+@code {
+
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Random random = new Random();
+        // DigitalUnitX = random.Next(45, 100); 
+        // GC.Collect();
+        canvasStyle = $"overflow: hidden; height:{height}px; width:{width}px;";
+        //OperationResource fonts = new OperationResource();
+        //// 模拟异步数据加载，例如调用 API
+        //string fontUrl = "fonts/SIMSUN2.TTC"; // 替换为你字体文件在wwwroot下的路径
+        //var TTCStream = await fonts.GetResource(fontUrl, Http);
+        // 下面更快
+        // var TTCStream = LoadResourceService.Resource.GetResourceEmbeddedTranslator("WebBlazor.Client.Resources.SIMSUN.TTC");
+        // ChineseTypeface = SKTypeface.FromStream(TTCStream);
+        if (OperatingSystem.IsBrowser())
+        {
+            font = new SKFont();
+        }
+
+    }
+
+
+}

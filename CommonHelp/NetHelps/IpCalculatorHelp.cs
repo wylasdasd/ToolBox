@@ -5,7 +5,7 @@ using System.Net.Sockets;
 namespace CommonHelp;
 
 /// <summary>
-/// IPv4 子网计算结果：地址、掩码、网络/广播地址、主机范围与主机数。
+/// 功能职责：IPv4 子网计算结果（地址、掩码、网络/广播、主机范围与主机数）。
 /// </summary>
 public sealed record IpCalculatorResult(
     string Address,
@@ -21,13 +21,16 @@ public sealed record IpCalculatorResult(
     string Cidr);
 
 /// <summary>
-/// IPv4 子网计算器：由 IP + CIDR 前缀或子网掩码计算网络地址、广播地址、可用主机范围等。
+/// 功能职责：由 IP + CIDR/掩码计算网络地址、广播地址、主机范围。不负责 IPv6。
+/// 方法群组：计算子网。
 /// </summary>
 public static class IpCalculatorHelp
 {
     /// <summary>
-    /// 计算子网信息。输入支持三种形式：192.168.1.10/24、192.168.1.10 255.255.255.0、纯 IP（视为 /32 单主机）。
+    /// 功能作用：计算子网信息。支持 192.168.1.10/24、192.168.1.10 255.255.255.0、纯 IP（/32）。
     /// </summary>
+    /// <param name="input">IP 与掩码/CIDR 文本。</param>
+    /// <returns>成功时携带子网字段；无法解析则 Fail。</returns>
     public static Result<IpCalculatorResult> Calculate(string? input)
     {
         var text = (input ?? string.Empty).Trim();

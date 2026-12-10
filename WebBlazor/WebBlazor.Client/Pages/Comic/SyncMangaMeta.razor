@@ -1,0 +1,225 @@
+@page "/comic/sync_meta"
+@using BLL.BLLModels
+@using ViewModel.BussinesViewModels
+@using WebBlazor.Client.Compoents
+@using WebBlazor.Client.Services
+@inject SearchComicViewModel searchComicViewModel
+@inject ComicCatalogCache catalogCache
+@inherits MyReactiveComponentBase<BaseViewModel>
+@layout ClientLayout
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+<h4 class="mb-3">收藏漫画 · 更新时间同步</h4>
+<p class="text-muted mb-3">
+    点击「同步」从源站拉取最新更新时间 / 最新话；<strong>已收藏</strong>的漫画会写入 SQLite。
+</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label">指定 ComicId 同步</label>
+        <div class="input-group">
+            <input type="text" class="form-control" placeholder="例如 12345"
+                   @bind="manualComicId" @bind:event="oninput" />
+            <button type="button" class="btn btn-primary" disabled="@isBusy"
+                    @onclick="SyncManualAsync">
+                同步
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(statusMessage))
+{
+    <div class="alert @statusAlertClass mb-3" role="alert">@statusMessage</div>
+}
+
+<Loading @bind-IsLoading="IsLoading" />
+
+@if (collectList != null && collectList.Count > 0)
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>标题</th>
+                    <th>ComicId</th>
+                    <th>库内更新时间</th>
+                    <th>库内最新话</th>
+                    <th>状态</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in collectList)
+                {
+                    <tr>
+                        <td>@item.Title</td>
+                        <td><code>@item.ComicId</code></td>
+                        <td>@FormatTime(item.LastUpdated)</td>
+                        <td>@DisplayChapter(item.LatestChapter)</td>
+                        <td>@item.Status</td>
+                        <td>
+                            <button type="button" class="btn btn-outline-primary btn-sm"
+                                    disabled="@(isBusy && syncingComicId == item.ComicId)"
+                                    @onclick="() => SyncOneAsync(item)">
+                                @(syncingComicId == item.ComicId ? "同步中…" : "同步")
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+else if (!IsLoading)
+{
+    <p class="text-muted">暂无收藏漫画，或加载失败。</p>
+}
+
+@code {
+    private List<MangaData> collectList = new();
+    private string manualComicId = "";
+    private string? syncingComicId;
+    private bool isBusy;
+    private string statusMessage = "";
+    private string statusAlertClass = "alert-info";
+
+    protected override async Task OnInitializedAsync()
+    {
+        IsLoading = true;
+        await LoadCollectListAsync();
+        IsLoading = false;
+    }
+
+    private async Task LoadCollectListAsync()
+    {
+        var res = await Request.NewPostAsJsonAsync<string, List<MangaData>>("/manga/get_collect_manga", "");
+        collectList = res.IsSuccess && res.Data != null ? res.Data : new List<MangaData>();
+    }
+
+    private async Task SyncManualAsync()
+    {
+        if (string.IsNullOrWhiteSpace(manualComicId))
+        {
+            SetStatus("请输入 ComicId", "alert-warning");
+            return;
+        }
+
+        await SyncComicIdAsync(manualComicId.Trim());
+    }
+
+    private async Task SyncOneAsync(MangaData item)
+    {
+        await SyncComicIdAsync(item.ComicId);
+    }
+
+    private async Task SyncComicIdAsync(string comicId)
+    {
+        isBusy = true;
+        syncingComicId = comicId;
+        statusMessage = "";
+        StateHasChanged();
+
+        try
+        {
+            var res = await Request.NewPostAsJsonAsync<string, MangaMetaSyncResult>(
+                "/manga/sync_meta/" + comicId, "");
+
+            if (!res.IsSuccess || res.Data == null)
+            {
+                SetStatus(res.Message ?? "同步失败", "alert-danger");
+                return;
+            }
+
+            ApplySyncResult(res.Data);
+            if (res.Data.InDatabase)
+                await LoadCollectListAsync();
+
+            await PropagateMetaToSearchCachesAsync(res.Data);
+
+            SetStatus(
+                $"[{comicId}] {res.Data.Message} · 源站：{FormatTime(res.Data.LastUpdated)} · {DisplayChapter(res.Data.LatestChapter)}",
+                res.Data.DbUpdated ? "alert-success" : (res.Data.InDatabase ? "alert-info" : "alert-warning"));
+        }
+        finally
+        {
+            isBusy = false;
+            syncingComicId = null;
+            StateHasChanged();
+        }
+    }
+
+    private void ApplySyncResult(MangaMetaSyncResult result)
+    {
+        if (!result.InDatabase || !result.DbUpdated)
+            return;
+
+        var item = collectList.FirstOrDefault(x => x.ComicId == result.ComicId);
+        if (item == null)
+            return;
+
+        ComicCatalogCache.ApplyMangaMeta(item, result.LastUpdated, result.LatestChapter, result.Status);
+    }
+
+    /// <summary>
+    /// 同步成功后刷新搜索页 Singleton、Session、目录内存缓存。
+    /// </summary>
+    private async Task PropagateMetaToSearchCachesAsync(MangaMetaSyncResult result)
+    {
+        var fromDb = collectList.FirstOrDefault(x => x.ComicId == result.ComicId);
+
+        if (searchComicViewModel.MangaDatas != null)
+        {
+            var inSearch = searchComicViewModel.MangaDatas.FirstOrDefault(x => x.ComicId == result.ComicId);
+            if (inSearch != null)
+            {
+                if (fromDb != null)
+                {
+                    inSearch.LastUpdated = fromDb.LastUpdated;
+                    inSearch.LatestChapter = fromDb.LatestChapter;
+                    inSearch.Status = fromDb.Status;
+                }
+                else
+                    ComicCatalogCache.ApplyMangaMeta(inSearch, result.LastUpdated, result.LatestChapter, result.Status);
+            }
+        }
+
+        catalogCache.UpdateMangaMeta(result.ComicId, result.LastUpdated, result.LatestChapter, result.Status);
+
+        var sessionManga = await Storage.LoadDataAsync<MangaData>(ComicCatalogCache.MangaKey(result.ComicId));
+        if (sessionManga != null)
+        {
+            if (fromDb != null)
+            {
+                sessionManga.LastUpdated = fromDb.LastUpdated;
+                sessionManga.LatestChapter = fromDb.LatestChapter;
+                sessionManga.Status = fromDb.Status;
+            }
+            else
+                ComicCatalogCache.ApplyMangaMeta(sessionManga, result.LastUpdated, result.LatestChapter, result.Status);
+
+            await Storage.SaveDataAsync(
+                ComicCatalogCache.MangaKey(result.ComicId),
+                sessionManga,
+                ComicCatalogCache.StorageExpiry);
+        }
+    }
+
+    private static string FormatTime(DateTime time)
+    {
+        if (time == default || time == DateTime.MinValue)
+            return "—";
+        return time.ToString("yyyy-MM-dd HH:mm");
+    }
+
+    private static string DisplayChapter(string? chapter)
+    {
+        return string.IsNullOrWhiteSpace(chapter) ? "—" : chapter;
+    }
+
+    private void SetStatus(string message, string alertClass)
+    {
+        statusMessage = message;
+        statusAlertClass = alertClass;
+    }
+}

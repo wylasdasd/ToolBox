@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace CommonHelp;
 
 /// <summary>
-/// JWT 解析结果：格式化的 Header/Payload JSON 与过期时间的 UTC/本地时间表示。
+/// 功能职责：JWT 解析结果（缩进 Header/Payload JSON 与过期时间文本）。
 /// </summary>
 public sealed record JwtParseResult(
     string HeaderJson,
@@ -13,7 +13,8 @@ public sealed record JwtParseResult(
     string ExpiryLocal);
 
 /// <summary>
-/// JWT（JSON Web Token）解析工具：解码 Header 与 Payload 为缩进 JSON，并提取 exp 过期时间。仅做解码，不校验签名。
+/// 功能职责：解码 JWT Header/Payload 为缩进 JSON，并提取 exp。仅解码，不校验签名。
+/// 方法群组：解析 token。
 /// </summary>
 public static class JwtParseHelp
 {
@@ -21,8 +22,10 @@ public static class JwtParseHelp
     private static readonly JsonSerializerOptions IndentedOptions = new() { WriteIndented = true };
 
     /// <summary>
-    /// 解析 JWT 字符串（Header.Payload[.Signature]），返回格式化的 Header/Payload 与过期时间；至少需要 Header 与 Payload 两段。
+    /// 功能作用：解析 JWT（Header.Payload[.Signature]），返回格式化 JSON 与过期时间；至少需要两段。
     /// </summary>
+    /// <param name="token">JWT 字符串。</param>
+    /// <returns>成功时携带 Header/Payload 与过期文本；格式错误则 Fail。</returns>
     public static Result<JwtParseResult> Parse(string? token)
     {
         var trimmed = (token ?? string.Empty).Trim();
@@ -63,23 +66,10 @@ public static class JwtParseHelp
     /// </summary>
     private static string DecodePart(string base64Url)
     {
-        var jsonBytes = Convert.FromBase64String(FixBase64Padding(base64Url));
-        var json = System.Text.Encoding.UTF8.GetString(jsonBytes);
+        var jsonBytes = Convert.FromBase64String(Base64Help.FromUrlSafe(base64Url));
+        var json = Encoding.UTF8.GetString(jsonBytes);
         using var doc = JsonDocument.Parse(json);
-        return JsonSerializer.Serialize(doc.RootElement, IndentedOptions);
-    }
-
-    /// <summary>
-    /// 还原 Base64Url 字符集（- → +、_ → /）并补齐 = 填充。
-    /// </summary>
-    private static string FixBase64Padding(string base64Url)
-    {
-        var restored = base64Url.Replace('-', '+').Replace('_', '/');
-        var padding = 4 - (restored.Length % 4);
-        if (padding is > 0 and < 4)
-            restored = restored.PadRight(restored.Length + padding, '=');
-
-        return restored;
+        return doc.RootElement.JsonSe(IndentedOptions);
     }
 
     /// <summary>

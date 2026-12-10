@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace CommonHelp;
 
 /// <summary>
-/// 命名风格转换结果：同一输入对应的 8 种常见命名风格输出。
+/// 功能职责：同一输入对应的 8 种常见命名风格输出。
 /// </summary>
 public sealed record NamingStyleResult(
     string CamelCase,
@@ -24,13 +24,21 @@ public sealed record NamingStyleResult(
 }
 
 /// <summary>
-/// 标识符命名风格转换工具：把任意形式的标识符拆词后一次性转换为 camelCase、PascalCase、snake_case 等 8 种风格。
+/// 功能职责：把任意形式标识符拆词后一次性转为 camelCase/PascalCase/snake_case 等 8 种风格。不负责校验标识符合法性。
+/// 方法群组：转换。
 /// </summary>
-public static class NamingStyleHelp
+public static partial class NamingStyleHelp
 {
+    [GeneratedRegex(@"([a-z0-9])([A-Z])")]
+    private static partial Regex CamelBoundaryRegex();
+
+    [GeneratedRegex(@"([A-Z]+)([A-Z][a-z])")]
+    private static partial Regex AcronymBoundaryRegex();
     /// <summary>
-    /// 将输入标识符转换为 8 种命名风格。支持 camelCase/PascalCase/snake_case/kebab-case/dot.case/空格等混合输入；空白输入返回空结果。
+    /// 功能作用：将输入标识符转换为 8 种命名风格。空白输入返回空结果。
     /// </summary>
+    /// <param name="input">任意形式标识符。</param>
+    /// <returns>成功时携带 8 种风格；无法拆词则 Fail。</returns>
     public static Result<NamingStyleResult> Convert(string? input)
     {
         var text = input ?? string.Empty;
@@ -83,8 +91,8 @@ public static class NamingStyleHelp
             .Replace('_', ' ')
             .Replace('.', ' ');
 
-        normalized = Regex.Replace(normalized, @"([a-z0-9])([A-Z])", "$1 $2");
-        normalized = Regex.Replace(normalized, @"([A-Z]+)([A-Z][a-z])", "$1 $2");
+        normalized = CamelBoundaryRegex().Replace(normalized, "$1 $2");
+        normalized = AcronymBoundaryRegex().Replace(normalized, "$1 $2");
 
         return normalized.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries)
             .Select(w => w.Trim())

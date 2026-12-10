@@ -4,27 +4,31 @@ using System.Text.RegularExpressions;
 namespace CommonHelp;
 
 /// <summary>
-/// Markdown 围栏 JSON 提取工具：剥离 ```/```json 代码围栏并规范化 JSON 文本（LLM 输出清洗常用）。
+/// 功能职责：剥离 Markdown 代码围栏并规范化 JSON 文本（LLM 输出清洗常用）。不负责业务字段解析。
+/// 方法群组：剥围栏、规范化 JSON。
 /// </summary>
-public static class MarkdownJsonHelp
+public static partial class MarkdownJsonHelp
 {
-    private static readonly Regex MarkdownFenceRegex = new(
-        @"```(?:json)?\s*([\s\S]*?)```",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    [GeneratedRegex(@"```(?:json)?\s*([\s\S]*?)```", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex MarkdownFenceRegex();
 
     /// <summary>
-    /// 剥离 Markdown 代码围栏：命中围栏时返回围栏内文本（已 Trim），否则返回原文本 Trim。
+    /// 功能作用：剥离 ```/```json 围栏；命中时返回围栏内文本（已 Trim），否则返回原文本 Trim。
     /// </summary>
+    /// <param name="text">可能带围栏的文本。</param>
+    /// <returns>围栏内或原文本（已 Trim）。</returns>
     public static string StripCodeFence(string text)
     {
         var trimmed = text.Trim();
-        var match = MarkdownFenceRegex.Match(trimmed);
+        var match = MarkdownFenceRegex().Match(trimmed);
         return match.Success ? match.Groups[1].Value.Trim() : trimmed;
     }
 
     /// <summary>
-    /// 清洗文本为规范 JSON：剥离围栏后解析并重新序列化为缩进、非 ASCII 不转义的展示格式；输入为空或解析失败时抛出异常。
+    /// 功能作用：剥围栏后解析并重新序列化为缩进、非 ASCII 不转义的展示格式；输入为空或解析失败时抛出。
     /// </summary>
+    /// <param name="raw">可能带围栏的 JSON 文本。</param>
+    /// <returns>规范化后的 JSON 文本。</returns>
     public static string NormalizeToJson(string raw)
     {
         if (string.IsNullOrWhiteSpace(raw))

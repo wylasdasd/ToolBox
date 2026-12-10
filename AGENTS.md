@@ -4,7 +4,7 @@
 
 | 目录 | 职责 |
 |:---|:---|
-| `ToolBox/` | .NET MAUI Blazor 应用壳 + 平台服务实装 |
+| `ToolBox/` | .NET MAUI Blazor 应用壳 + 平台服务实装（源码保留，已从解决方案移除，不参与构建） |
 | `ToolBox.Shared/` | 共享 Razor 组件、ViewModel、服务接口、`AddToolBoxCore()` |
 | `ToolBox.Web/` | Blazor Web App 宿主（SSR 壳） |
 | `ToolBox.Web.Client/` | WASM 客户端、Web 路由/布局、浏览器平台服务 |
@@ -12,13 +12,16 @@
 | `ToolBox.Mcp/` | 本地 stdio MCP Server（见 `README.md`） |
 | `CommonHelp/` | 跨项目通用工具库（namespace `CommonHelp`，file-scoped） |
 | `TestCommonHelp/` | CommonHelp 单元测试 |
+| `WebBlazor/` | 独立子应用（Blazor Auto：漫画/用户/图表），自带 Host + WASM Client，详见 `WebBlazor/AGENTS.md` |
+| `Core/` | WebBlazor 专用类库（Tools / BlazorHelps / BLL / ViewModel） |
+| `Data/` | WebBlazor 使用的 SQLite 数据与备份 |
 
 ## 构建
 
-- MAUI：`dotnet build ToolBox/ToolBox.csproj -c Debug -f net10.0-windows10.0.19041.0`
 - Web 运行：`dotnet run --project ToolBox.Web/ToolBox.Web.csproj`
 - Web 发布：`dotnet publish ToolBox.Web/ToolBox.Web.csproj -c Release -o ./publish/web`
 - Docker：`docker compose up -d --build`（默认 http://localhost:18488）
+- WebBlazor 子应用：`dotnet build WebBlazor/WebBlazor/WebBlazor.csproj`、`dotnet run --project WebBlazor/WebBlazor/WebBlazor.csproj`（默认 http://localhost:5169）
 - 全量：`dotnet build ToolBox.slnx -c Debug`
 
 ## Web 架构要点

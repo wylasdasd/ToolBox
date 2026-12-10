@@ -4,8 +4,8 @@ using System.Text;
 namespace CommonHelp;
 
 /// <summary>
-/// AES-GCM 字符串加解密工具：密钥由调用方提供的上下文（如站点 Origin）派生，密文带版本前缀，适合浏览器存储等半可信环境。
-/// <para>注意：上下文派生密钥只能防止「密文被搬到其他上下文解密」，不能替代真正的密钥管理。</para>
+/// 功能职责：AES-GCM 字符串加解密。密钥由上下文（如站点 Origin）+ 前缀派生，密文带版本前缀。适合浏览器存储等半可信环境；不能替代真正的密钥管理。
+/// 方法群组：加密、尝试解密。
 /// </summary>
 public static class AesGcmCryptoHelp
 {
@@ -16,11 +16,12 @@ public static class AesGcmCryptoHelp
     private const int TagSize = 16;
 
     /// <summary>
-    /// 加密明文：以 SHA256(keyMaterialPrefix + context) 派生密钥，输出 <c>v1:Base64(nonce‖cipher‖tag)</c>。
+    /// 功能作用：加密明文，输出 <c>v1:Base64(nonce‖cipher‖tag)</c>。
     /// </summary>
     /// <param name="plaintext">明文。</param>
     /// <param name="context">密钥绑定上下文（如页面 Origin）；解密时必须一致。</param>
-    /// <param name="keyMaterialPrefix">密钥派生前缀，用于隔离不同用途/应用的密钥空间。</param>
+    /// <param name="keyMaterialPrefix">密钥派生前缀，隔离不同用途的密钥空间。</param>
+    /// <returns>带版本前缀的密文。</returns>
     public static string Encrypt(string plaintext, string context, string keyMaterialPrefix = "")
     {
         var key = DeriveKey(keyMaterialPrefix, context);
@@ -41,12 +42,13 @@ public static class AesGcmCryptoHelp
     }
 
     /// <summary>
-    /// 尝试解密 <see cref="Encrypt"/> 产生的密文；前缀不符、载荷损坏或上下文不匹配时返回 false。
+    /// 功能作用：尝试解密 <see cref="Encrypt"/> 产生的密文；前缀不符、载荷损坏或上下文不匹配时返回 false。
     /// </summary>
-    /// <param name="stored">密文（含版本前缀）。</param>
+    /// <param name="stored">含版本前缀的密文。</param>
     /// <param name="context">加密时使用的上下文。</param>
     /// <param name="plaintext">解密成功时的明文。</param>
     /// <param name="keyMaterialPrefix">加密时使用的密钥派生前缀。</param>
+    /// <returns>解密成功为 true。</returns>
     public static bool TryDecrypt(string stored, string context, out string? plaintext, string keyMaterialPrefix = "")
     {
         plaintext = null;

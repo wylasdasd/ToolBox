@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using CommonHelp;
 using ToolBox.Services.Ai;
@@ -8,11 +9,11 @@ public sealed class WebAiChatClientService(IHttpService httpService) : IAiChatSe
 {
     public async Task<string> CompleteAsync(AiChatRequest request, CancellationToken cancellationToken = default)
     {
-        using var response = await httpService.SendAsync(
+        using var response = await httpService.SendRawAsync(
             HttpMethod.Post,
             "api/ai/complete",
-            JsonSerializer.Serialize(request, JsonSerializerOptions.Web),
-           // timeoutSeconds: 15 * 60,
+            new StringContent(JsonSerializer.Serialize(request, JsonSerializerOptions.Web), Encoding.UTF8, "application/json"),
+            timeout: TimeSpan.FromMinutes(15),
             cancellationToken: cancellationToken);
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)

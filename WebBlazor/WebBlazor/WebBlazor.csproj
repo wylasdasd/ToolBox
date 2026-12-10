@@ -1,0 +1,42 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- .NET 11: blazor.web.js is a static web asset; required for Docker publish -->
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+    <Configurations>Debug;Release;自定义</Configurations>
+	     <!--  <IntermediateOutputPath>..\..\..\BlazorObj</IntermediateOutputPath> -->
+	  <PlatformTarget>AnyCPU</PlatformTarget>
+	  <Platforms>AnyCPU;x64</Platforms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Components\Layout\**" />
+    <Content Remove="Components\Layout\**" />
+    <EmbeddedResource Remove="Components\Layout\**" />
+    <None Remove="Components\Layout\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Remove="wwwroot\fonts\SIMSUN.TTC" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="wwwroot\fonts\SIMSUN.TTC" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WebBlazor.Client\WebBlazor.Client.csproj" />
+    <ProjectReference Include="..\..\Core\BLL\BLL.csproj" />
+    <ProjectReference Include="..\..\Core\Tools\Tools.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.0" />
+    <PackageReference Include="Rougamo.Extensions.DependencyInjection.Microsoft" Version="9.0.0" />
+    <PackageReference Include="Rougamo.Fody" Version="5.0.0" />
+    <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,52 @@
+﻿@using BLL.BLLModels
+@inherits ReactiveComponentBase<SearchComicViewModel>
+
+
+<div alt="@ComicInfo.Title" class="container comic-cover"> 
+    @* <a href="/comic/@ComicInfo.ComicId" target="_blank"> *@
+    <img src="@ComicInfo.CoverImageUrl" class="img-fluid cover-image" @onclick="PerformSearch" alt="漫画封面主图">
+    @* </a> *@
+    <div class="publisher-logo" >
+        @ComicInfo.Status
+        @if (IsCollect)
+        {
+            <br/><div>已收藏</div>
+
+        }
+    </div>
+
+
+        <div>
+            <p class="comic-title">@ComicInfo.Title</p>
+            <div style="display: flex;">
+                <p style="color:darkolivegreen;font-weight:bold">@FormatUpdateLine(ComicInfo)</p>
+            </div>
+        </div>
+    </div>
+
+
+@code {
+
+    [Parameter]
+    public MangaData ComicInfo { get; set; }  
+
+    [Parameter]
+    public EventCallback<MangaData> OnClickChange { get; set; }
+
+    [Parameter]
+    public bool IsCollect { get; set; }
+
+    public async Task PerformSearch()
+    {
+        await OnClickChange.InvokeAsync(ComicInfo);
+    }
+
+    private static string FormatUpdateLine(MangaData manga)
+    {
+        var chapter = string.IsNullOrWhiteSpace(manga.LatestChapter) ? "—" : manga.LatestChapter;
+        if (manga.LastUpdated == DateTime.MinValue)
+            return $"更新至 {chapter}";
+
+        return $"更新至 {chapter} · {manga.LastUpdated:yyyy-MM-dd HH:mm}";
+    }
+}

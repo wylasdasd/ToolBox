@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Platforms>AnyCPU;x64</Platforms>
+    <!-- <IntermediateOutputPath>..\..\Obj</IntermediateOutputPath> -->
+	  <Configurations>Debug;Release;自定义</Configurations>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BlazorHelps\BlazorHelps.csproj" />
+  </ItemGroup>
+
+</Project>
