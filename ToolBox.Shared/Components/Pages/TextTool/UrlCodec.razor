@@ -6,7 +6,7 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Baseline" Spacing="4" Class="mb-4">
     <MudText Typo="Typo.h4">URL 编解码</MudText>
-    <MudText>原文与 URL 编码互转。</MudText>
+    <MudText>原文与 URL 编码互转，Ctrl/Cmd+Enter 快速执行。</MudText>
 </MudStack>
 
 <MudPaper Class="pa-4 mb-4" Elevation="1">
@@ -18,24 +18,34 @@
 
     <MudGrid>
         <MudItem xs="12" md="6">
-            <MudText Typo="Typo.h6" GutterBottom="true">原文</MudText>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
+                <MudText Typo="Typo.h6">原文</MudText>
+                <MudSpacer />
+                <CopyIconButton Text="@ViewModel.PlainText" Tooltip="复制原文" />
+            </MudStack>
             <MudTextField T="string" @bind-Value="ViewModel.PlainText"
                           Variant="Variant.Outlined"
                           TextFieldType="TextFieldType.MultiLine"
                           Lines="10"
                           Immediate="true"
+                          OnKeyDown="ViewModel.HandlePlainTextKeyDown"
                           Class="urlcodec-textarea" />
             <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3" OnClick="() => ViewModel.Encode()">
                 编码
             </MudButton>
         </MudItem>
         <MudItem xs="12" md="6">
-            <MudText Typo="Typo.h6" GutterBottom="true">URL 编码</MudText>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
+                <MudText Typo="Typo.h6">URL 编码</MudText>
+                <MudSpacer />
+                <CopyIconButton Text="@ViewModel.EncodedText" Tooltip="复制 URL 编码" />
+            </MudStack>
             <MudTextField T="string" @bind-Value="ViewModel.EncodedText"
                           Variant="Variant.Outlined"
                           TextFieldType="TextFieldType.MultiLine"
                           Lines="10"
                           Immediate="true"
+                          OnKeyDown="ViewModel.HandleEncodedTextKeyDown"
                           Class="urlcodec-textarea" />
             <MudButton Variant="Variant.Filled" Color="Color.Secondary" Class="mt-3" OnClick="() => ViewModel.Decode()">
                 解码

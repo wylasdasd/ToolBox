@@ -6,7 +6,7 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Baseline" Spacing="4" Class="mb-4">
     <MudText Typo="Typo.h4">JSON 格式化/压缩</MudText>
-    <MudText>支持排序与去空格压缩。</MudText>
+    <MudText>支持排序与去空格压缩，Ctrl/Cmd+Enter 快速格式化。</MudText>
 </MudStack>
 
 <MudPaper Class="pa-4 mb-4" Elevation="1">
@@ -26,13 +26,17 @@
                              Variant="Variant.Outlined"
                           Lines="12"
                           Immediate="true"
+                          OnKeyDown="ViewModel.HandleInputKeyDown"
                           Class="json-textarea" />
         </MudItem>
         <MudItem xs="12" md="6">
-            <MudText Typo="Typo.h6" GutterBottom="true">输出</MudText>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
+                <MudText Typo="Typo.h6">输出</MudText>
+                <MudSpacer />
+                <CopyIconButton Text="@ViewModel.OutputJson" Tooltip="复制格式化结果" />
+            </MudStack>
             <MudTextField T="string" Value="@ViewModel.OutputJson"
                           Variant="Variant.Outlined"
-                    
                           Lines="12"
                           ReadOnly="true"
                           Class="json-textarea" />
@@ -60,13 +64,16 @@
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => ViewModel.QueryJsonPath()">查询</MudButton>
         <MudButton Variant="Variant.Outlined" OnClick="() => ViewModel.ClearJsonPath()">清空结果</MudButton>
     </MudStack>
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mt-3 mb-2">
+        <MudText Typo="Typo.subtitle1">查询结果</MudText>
+        <MudSpacer />
+        <CopyIconButton Text="@ViewModel.JsonPathResult" Tooltip="复制查询结果" />
+    </MudStack>
     <MudTextField T="string" Value="@ViewModel.JsonPathResult"
-                  Label="结果"
                   Variant="Variant.Outlined"
                   TextFieldType="TextFieldType.MultiLine"
                   Lines="6"
-                  ReadOnly="true"
-                  Class="mt-3" />
+                  ReadOnly="true" />
 </MudPaper>
 
 @if (!string.IsNullOrWhiteSpace(ViewModel.InfoMessage))

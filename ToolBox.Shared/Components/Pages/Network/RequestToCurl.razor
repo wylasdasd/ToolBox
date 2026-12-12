@@ -77,7 +77,11 @@
 </MudPaper>
 
 <MudPaper Class="pa-4" Elevation="1">
-    <MudText Typo="Typo.h6" GutterBottom="true">cURL</MudText>
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
+        <MudText Typo="Typo.h6">cURL</MudText>
+        <MudSpacer />
+        <CopyIconButton Text="@ViewModel.CurlCommand" Tooltip="复制 cURL 命令" />
+    </MudStack>
     <MudTextField T="string"
                   Value="@ViewModel.CurlCommand"
                   Variant="Variant.Outlined"
@@ -114,7 +118,11 @@
             </MudText>
             <MudTabs Elevation="0" Outlined="true">
                 <MudTabPanel Text="Body">
-                    <MudTextField Value="@ViewModel.ResponseBody" Variant="Variant.Outlined" Lines="10" ReadOnly="true" Class="mt-2" />
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mt-2">
+                        <MudSpacer />
+                        <CopyIconButton Text="@ViewModel.ResponseBody" Tooltip="复制响应 Body" />
+                    </MudStack>
+                    <MudTextField Value="@ViewModel.ResponseBody" Variant="Variant.Outlined" Lines="10" ReadOnly="true" />
                 </MudTabPanel>
                 <MudTabPanel Text="Headers">
                     <MudTextField Value="@ViewModel.ResponseHeaders" Variant="Variant.Outlined" Lines="10" ReadOnly="true" Class="mt-2" />

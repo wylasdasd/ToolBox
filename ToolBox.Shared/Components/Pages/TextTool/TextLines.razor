@@ -29,7 +29,11 @@
                           Immediate="true" />
         </MudItem>
         <MudItem xs="12" md="6">
-            <MudText Typo="Typo.h6" GutterBottom="true">输出</MudText>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mb-2">
+                <MudText Typo="Typo.h6">输出</MudText>
+                <MudSpacer />
+                <CopyIconButton Text="@ViewModel.OutputText" Tooltip="复制输出" />
+            </MudStack>
             <MudTextField T="string" Value="@ViewModel.OutputText"
                           Variant="Variant.Outlined"
                           TextFieldType="TextFieldType.MultiLine"
@@ -49,7 +53,7 @@
 
     @if (!string.IsNullOrWhiteSpace(ViewModel.StatusMessage))
     {
-        <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">@ViewModel.StatusMessage</MudAlert>
+        <MudAlert Severity="@(ViewModel.IsStatusError ? Severity.Error : Severity.Info)" Dense="true" Class="mt-3">@ViewModel.StatusMessage</MudAlert>
     }
 </MudPaper>
 

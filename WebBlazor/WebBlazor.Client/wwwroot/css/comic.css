@@ -401,6 +401,7 @@ p {
 
 .chapter-reader-nav {
     position: sticky;
+    top: 3.5rem; /* 吸附在顶栏下方，滚动翻页时始终可见 */
     z-index: 10;
     background: rgba(255, 255, 255, 0.96);
     border-bottom: 1px solid #e8e8e8;
@@ -651,6 +652,7 @@ body {
     }
 
     .chapter-reader-nav {
+        top: 0; /* 窄屏顶栏不吸附，导航条直接吸在视口顶部 */
         padding: .6rem .5rem;
     }
 }
@@ -763,4 +765,15 @@ body {
         grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
         gap: .75rem;
     }
+}
+
+/* 阅读导航条吸附开关 */
+.chapter-reader-nav.no-sticky {
+    position: static;
+}
+
+.chapter-nav-btn.sticky-toggle {
+    min-width: 96px;
+    font-size: .8rem;
+    white-space: nowrap;
 }

@@ -9,7 +9,7 @@
         <MudNavGroup title="@group.Title" Icon="@group.Icon" Expanded="true">
             @foreach (var item in group.Items)
             {
-                <MudNavLink Href="@item.Href" Icon="@item.Icon">@item.Title</MudNavLink>
+                <MudNavLink Href="@item.Href" Icon="@item.Icon" Match="@GetMatch(item)">@item.Title</MudNavLink>
             }
         </MudNavGroup>
     }
@@ -24,5 +24,15 @@
     protected override void OnParametersSet()
     {
         _groups = ForWeb ? ToolNavDefinition.GetGroupsForWeb() : ToolNavDefinition.GetGroupsForMaui();
+    }
+
+    private NavLinkMatch GetMatch(ToolNavItem item)
+    {
+        var path = ToolNavDefinition.NormalizePath(item.Href);
+        var isParentOfOther = _groups
+            .SelectMany(g => g.Items)
+            .Any(i => i != item &&
+                      ToolNavDefinition.NormalizePath(i.Href).StartsWith(path + "/", StringComparison.OrdinalIgnoreCase));
+        return isParentOfOther ? NavLinkMatch.Prefix : NavLinkMatch.All;
     }
 }

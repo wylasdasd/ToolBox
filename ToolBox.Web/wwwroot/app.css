@@ -64,3 +64,77 @@ h1:focus {
         z-index: 1;
     }
 }
+
+/* ===== 交互与视觉反馈增强 ===== */
+:root {
+    --toolbox-accent: #0E7490;
+    --toolbox-code-font: "Cascadia Mono", "Consolas", "Courier New", monospace;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--toolbox-accent);
+    outline-offset: 2px;
+}
+
+::selection {
+    background: var(--toolbox-accent);
+    color: #fff;
+}
+
+code, pre, kbd, samp {
+    font-family: var(--toolbox-code-font);
+}
+
+/* 细滚动条，避免工具页长文本占用视觉空间 */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 6px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+    background-clip: content-box;
+}
+
+/* 工具页卡片统一轻微描边，层次更清晰 */
+.mud-main-content .mud-paper {
+    border: 1px solid rgba(15, 23, 42, .06);
+}
+
+/* 按钮按下反馈 */
+button.mud-button-root {
+    transition: box-shadow .15s ease, transform .15s ease, background-color .15s ease;
+}
+
+button.mud-button-root:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}

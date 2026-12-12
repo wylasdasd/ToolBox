@@ -126,6 +126,8 @@ public sealed class RegexTesterVM : ViewModelBase
         private set => SetProperty(ref _segments, value);
     }
 
+    public string OutputText => string.Concat(Segments.Select(s => s.Text));
+
     public IReadOnlyList<RegexGroupMatch> GroupMatches
     {
         get => _groupMatches;

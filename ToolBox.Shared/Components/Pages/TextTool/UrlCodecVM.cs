@@ -1,5 +1,6 @@
 ﻿using Blazing.Mvvm.ComponentModel;
 using CommonHelp;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace ToolBox.Components.Pages.TextTool;
 
@@ -45,6 +46,18 @@ public sealed class UrlCodecVM : ViewModelBase
         }
 
         EncodedText = result.Value!;
+    }
+
+    public void HandlePlainTextKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter" && (args.CtrlKey || args.MetaKey))
+            Encode();
+    }
+
+    public void HandleEncodedTextKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter" && (args.CtrlKey || args.MetaKey))
+            Decode();
     }
 
     public void Decode()

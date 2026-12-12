@@ -3,7 +3,7 @@ using CommonHelp;
 
 namespace ToolBox.Components.Pages;
 
-public class UuidGeneratorVM : ViewModelBase
+public sealed class UuidGeneratorVM : ViewModelBase
 {
     private int _count = 10;
     public int Count
@@ -33,9 +33,30 @@ public class UuidGeneratorVM : ViewModelBase
         set => SetProperty(ref _generatedUuids, value);
     }
 
+    private string? _errorMessage;
+    public string? ErrorMessage
+    {
+        get => _errorMessage;
+        private set => SetProperty(ref _errorMessage, value);
+    }
+
     public void GenerateUuids()
     {
+        ErrorMessage = null;
         var result = RandomHelp.GenerateUuids(Count, IncludeHyphens, UpperCase);
-        GeneratedUuids = result.IsSuccess ? result.Value?.Output ?? string.Empty : string.Empty;
+        if (!result.IsSuccess)
+        {
+            GeneratedUuids = string.Empty;
+            ErrorMessage = result.Error;
+            return;
+        }
+
+        GeneratedUuids = result.Value?.Output ?? string.Empty;
+    }
+
+    public void Clear()
+    {
+        GeneratedUuids = string.Empty;
+        ErrorMessage = null;
     }
 }

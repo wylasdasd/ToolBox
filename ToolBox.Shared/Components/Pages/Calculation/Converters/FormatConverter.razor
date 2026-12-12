@@ -3,27 +3,32 @@
 
 <MudGrid>
     <MudItem xs="12" md="5">
-        <MudSelect T="string" @bind-Value="ViewModel.SourceFormat" Label="Source Format" Variant="Variant.Outlined">
+        <MudSelect T="string" @bind-Value="ViewModel.SourceFormat" Label="源格式" Variant="Variant.Outlined">
             @foreach (var fmt in FormatConverterVM.SupportedFormats)
             {
                 <MudSelectItem T="string" Value="@fmt">@fmt</MudSelectItem>
             }
         </MudSelect>
-        <MudTextField T="string" @bind-Value="ViewModel.Input" Label="Input" Lines="15" Variant="Variant.Outlined" Class="mt-2" />
+        <MudTextField T="string" @bind-Value="ViewModel.Input" Label="输入" Lines="15" Variant="Variant.Outlined" Class="mt-2" />
     </MudItem>
     
     <MudItem xs="12" md="2" Class="d-flex justify-center align-center">
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ViewModel.ConvertFormat">Convert</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ViewModel.ConvertFormat">转换</MudButton>
     </MudItem>
     
     <MudItem xs="12" md="5">
-        <MudSelect T="string" @bind-Value="ViewModel.TargetFormat" Label="Target Format" Variant="Variant.Outlined">
+        <MudSelect T="string" @bind-Value="ViewModel.TargetFormat" Label="目标格式" Variant="Variant.Outlined">
             @foreach (var fmt in FormatConverterVM.SupportedFormats)
             {
                 <MudSelectItem T="string" Value="@fmt">@fmt</MudSelectItem>
             }
         </MudSelect>
-        <MudTextField T="string" @bind-Value="ViewModel.Output" Label="Output" Lines="15" Variant="Variant.Outlined" ReadOnly="true" Class="mt-2" />
+        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mt-2">
+            <MudText Typo="Typo.subtitle1">输出</MudText>
+            <MudSpacer />
+            <CopyIconButton Text="@ViewModel.Output" Tooltip="复制输出" />
+        </MudStack>
+        <MudTextField T="string" Value="@ViewModel.Output" Lines="15" Variant="Variant.Outlined" ReadOnly="true" />
     </MudItem>
     
     @if (!string.IsNullOrEmpty(ViewModel.ErrorMessage))

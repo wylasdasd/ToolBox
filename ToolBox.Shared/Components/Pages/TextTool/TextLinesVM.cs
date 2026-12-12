@@ -12,6 +12,7 @@ public sealed class TextLinesVM : ViewModelBase
     private bool _ignoreCase;
     private bool _keepOrder = true;
     private string _statusMessage = string.Empty;
+    private bool _isStatusError;
 
     private int _inputLineCount;
     private int _inputNonEmptyLineCount;
@@ -98,6 +99,12 @@ public sealed class TextLinesVM : ViewModelBase
         private set => SetProperty(ref _statusMessage, value);
     }
 
+    public bool IsStatusError
+    {
+        get => _isStatusError;
+        private set => SetProperty(ref _isStatusError, value);
+    }
+
     public int InputLineCount { get => _inputLineCount; private set => SetProperty(ref _inputLineCount, value); }
     public int InputNonEmptyLineCount { get => _inputNonEmptyLineCount; private set => SetProperty(ref _inputNonEmptyLineCount, value); }
     public int InputUniqueLineCount { get => _inputUniqueLineCount; private set => SetProperty(ref _inputUniqueLineCount, value); }
@@ -126,6 +133,7 @@ public sealed class TextLinesVM : ViewModelBase
     {
         InputText = OutputText;
         StatusMessage = "已用输出覆盖输入。";
+        IsStatusError = false;
     }
 
     public void Clear()
@@ -133,6 +141,7 @@ public sealed class TextLinesVM : ViewModelBase
         InputText = string.Empty;
         OutputText = string.Empty;
         StatusMessage = string.Empty;
+        IsStatusError = false;
     }
 
     private void ApplyOperation(Result<TextLinesOperationResult> result)
@@ -140,11 +149,13 @@ public sealed class TextLinesVM : ViewModelBase
         if (!result.IsSuccess)
         {
             StatusMessage = result.Error ?? "操作失败。";
+            IsStatusError = true;
             return;
         }
 
         OutputText = result.Value!.Output;
         StatusMessage = result.Value.StatusMessage;
+        IsStatusError = false;
     }
 
     private void UpdateInputStats() => ApplyStats(TextLinesHelp.ComputeStats(InputText, TrimLines, IgnoreEmptyLines, IgnoreCase), input: true);

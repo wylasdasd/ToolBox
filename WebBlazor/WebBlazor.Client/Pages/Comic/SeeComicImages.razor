@@ -40,6 +40,8 @@
     private string? prevChapterId;
     private string? nextChapterId;
     private string? _loadedChapterKey;
+    private const string StickyKey = "reader_nav_sticky";
+    private bool IsSticky = true;
 
     [Parameter]
     public string ComicId { get; set; } = "";
@@ -52,6 +54,10 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        var storedSticky = await Storage.LoadDataAsync<bool?>(StickyKey);
+        if (storedSticky.HasValue)
+            IsSticky = storedSticky.Value;
+
         var key = $"{ComicId}/{ChapterId}";
         if (string.IsNullOrEmpty(ComicId) || string.IsNullOrEmpty(ChapterId) || key == _loadedChapterKey)
             return;
@@ -176,9 +182,15 @@
 
     private void GoBackToComic() => Navigation.NavigateTo($"/comic/{ComicId}");
 
+    private async Task ToggleStickyAsync()
+    {
+        IsSticky = !IsSticky;
+        await Storage.SaveDataAsync(StickyKey, IsSticky, TimeSpan.FromDays(365));
+    }
+
     private RenderFragment RenderChapterNav(string position) => __builder =>
     {
-        <div class="chapter-reader-nav @position">
+        <div class="chapter-reader-nav @position @(IsSticky ? "" : "no-sticky")">
             <div class="chapter-reader-nav-inner">
                 <button type="button" class="btn btn-outline-secondary chapter-nav-btn"
                         disabled="@(!HasPrev)" @onclick="GoPrev">
@@ -201,6 +213,10 @@
                 <button type="button" class="btn btn-outline-secondary chapter-nav-btn"
                         disabled="@(!HasNext)" @onclick="GoNext">
                     下一话 →
+                </button>
+                <button type="button" class="btn btn-outline-secondary chapter-nav-btn sticky-toggle"
+                        title="@(IsSticky ? "关闭导航条吸附" : "开启导航条吸附")" @onclick="ToggleStickyAsync">
+                    @(IsSticky ? "📌 吸附开" : "📍 吸附关")
                 </button>
             </div>
         </div>

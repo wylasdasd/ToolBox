@@ -31,7 +31,14 @@
     <MudCheckBox T="bool" @bind-Value="ViewModel.IgnoreWhitespace" Label="忽略空白差异" />
     <MudCheckBox T="bool" @bind-Value="ViewModel.IgnoreCase" Label="忽略大小写" />
     <MudCheckBox T="bool" @bind-Value="ViewModel.CollapseContent" Label="展开/收缩" />
+    <MudSpacer />
+    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="ViewModel.Clear">清空</MudButton>
 </MudStack>
+
+@if (!string.IsNullOrWhiteSpace(ViewModel.ErrorMessage))
+{
+    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@ViewModel.ErrorMessage</MudAlert>
+}
 
 
 

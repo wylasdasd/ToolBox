@@ -1,4 +1,5 @@
 ﻿using Blazing.Mvvm.ComponentModel;
+using Microsoft.AspNetCore.Components.Web;
 using ToolBox.Tools.Format;
 
 namespace ToolBox.Components.Pages.TextTool;
@@ -72,6 +73,12 @@ public sealed class JsonFormatVM : ViewModelBase
     }
 
     public void Format() => ProcessJson(indent: true);
+
+    public void HandleInputKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter" && (args.CtrlKey || args.MetaKey))
+            Format();
+    }
 
     public void Minify() => ProcessJson(indent: false);
 

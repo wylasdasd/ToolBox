@@ -159,6 +159,9 @@ public sealed class RequestToCurlVM : ViewModelBase
 
     public async Task ExecuteRequest()
     {
+        if (IsLoading)
+            return;
+
         if (_currentRequestData == null && string.IsNullOrWhiteSpace(CurlCommand))
         {
             ErrorMessage = "请先转换请求。";

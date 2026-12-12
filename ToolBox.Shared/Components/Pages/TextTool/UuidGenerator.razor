@@ -15,10 +15,20 @@
         <MudCheckBox T="bool" @bind-Value="ViewModel.UpperCase" Label="大写" />
     </MudStack>
 
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@ViewModel.GenerateUuids" Class="mt-4">生成</MudButton>
+    <MudStack Row="true" Spacing="2" Class="mt-4">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@ViewModel.GenerateUuids">生成</MudButton>
+        <MudButton Variant="Variant.Outlined" OnClick="@ViewModel.Clear">清空</MudButton>
+    </MudStack>
 
-    @if (!string.IsNullOrEmpty(ViewModel.GeneratedUuids))
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="mt-4">
+        <MudText Typo="Typo.subtitle1">生成的 UUIDs</MudText>
+        <MudSpacer />
+        <CopyIconButton Text="@ViewModel.GeneratedUuids" Tooltip="复制全部 UUID" />
+    </MudStack>
+    <MudTextField Value="@ViewModel.GeneratedUuids" Variant="Variant.Outlined" Lines="15" ReadOnly="true" />
+
+    @if (!string.IsNullOrWhiteSpace(ViewModel.ErrorMessage))
     {
-        <MudTextField @bind-Value="ViewModel.GeneratedUuids" Label="生成的 UUIDs" Variant="Variant.Outlined" Lines="15" ReadOnly="true" Class="mt-4" />
+        <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@ViewModel.ErrorMessage</MudAlert>
     }
 </MudPaper>

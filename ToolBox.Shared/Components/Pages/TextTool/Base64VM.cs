@@ -1,5 +1,6 @@
 ﻿using Blazing.Mvvm.ComponentModel;
 using CommonHelp;
+using Microsoft.AspNetCore.Components.Web;
 
 namespace ToolBox.Components.Pages;
 
@@ -46,6 +47,18 @@ public sealed class Base64VM : ViewModelBase
         }
 
         Base64Text = result.Value!;
+    }
+
+    public void HandlePlainTextKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter" && (args.CtrlKey || args.MetaKey))
+            Encode();
+    }
+
+    public void HandleBase64KeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter" && (args.CtrlKey || args.MetaKey))
+            Decode();
     }
 
     public void Decode()

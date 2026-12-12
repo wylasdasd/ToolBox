@@ -16,6 +16,20 @@ public static class ToolBoxTheme
             TextPrimary = "#0F172A",
             TextSecondary = "#475569",
             Divider = "#E2E8F0",
+        },
+        LayoutProperties = new LayoutProperties
+        {
+            DefaultBorderRadius = "10px",
+        },
+        Typography = new Typography
+        {
+            Default = new DefaultTypography
+            {
+                FontFamily =
+                [
+                    "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", "Arial", "sans-serif"
+                ],
+            },
         }
     };
 }

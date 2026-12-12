@@ -1,0 +1,40 @@
+@namespace ToolBox.Components
+@inject IClipboardService Clipboard
+@inject ISnackbar Snackbar
+
+<MudTooltip Text="@Tooltip">
+    <MudIconButton Icon="@Icons.Material.Filled.ContentCopy"
+                   Size="Size.Small"
+                   Variant="Variant.Text"
+                   Color="Color.Primary"
+                   Class="@Class"
+                   Disabled="@string.IsNullOrEmpty(Text)"
+                   OnClick="CopyAsync" />
+</MudTooltip>
+
+@code {
+    [Parameter, EditorRequired]
+    public string? Text { get; set; }
+
+    [Parameter]
+    public string Tooltip { get; set; } = "复制到剪贴板";
+
+    [Parameter]
+    public string Class { get; set; } = string.Empty;
+
+    private async Task CopyAsync()
+    {
+        if (string.IsNullOrEmpty(Text))
+            return;
+
+        try
+        {
+            await Clipboard.SetTextAsync(Text);
+            Snackbar.Add("已复制到剪贴板", Severity.Success, c => c.VisibleStateDuration = 1500);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"复制失败：{ex.Message}", Severity.Error, c => c.VisibleStateDuration = 3000);
+        }
+    }
+}

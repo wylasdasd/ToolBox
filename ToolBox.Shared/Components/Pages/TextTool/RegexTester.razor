@@ -47,7 +47,9 @@
     <div class="regex-options">
         <MudCheckBox T="bool" @bind-Value="ViewModel.MatchesOnly" Label="仅显示命中行" Dense="true" />
         <MudCheckBox T="bool" @bind-Value="ViewModel.ShowGroups" Label="显示捕获组" Dense="true" />
-        <button type="button" class="btn btn-sm btn-outline-primary ms-auto" onclick="window.clipboardCopy.copyElementText('regex-output-pre')">复制</button>
+        <div class="ms-auto">
+            <CopyIconButton Text="@ViewModel.OutputText" Tooltip="复制匹配结果" />
+        </div>
     </div>
 
     <pre id="regex-output-pre" class="regex-output" aria-live="polite">@foreach (var segment in ViewModel.Segments){if (segment.IsMatch){<span class="regex-match">@segment.Text</span>}else{@segment.Text}}</pre>

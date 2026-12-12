@@ -13,6 +13,13 @@ public sealed class DiffViewerVM : ViewModelBase
     private int _lineAdditionCount;
     private int _lineDeletionCount;
     private int _lineModificationCount;
+    private string? _errorMessage;
+
+    public string? ErrorMessage
+    {
+        get => _errorMessage;
+        private set => SetProperty(ref _errorMessage, value);
+    }
 
     public string Text1
     {
@@ -84,14 +91,23 @@ public sealed class DiffViewerVM : ViewModelBase
         return Task.CompletedTask;
     }
 
+    public void Clear()
+    {
+        Text1 = string.Empty;
+        Text2 = string.Empty;
+        ErrorMessage = null;
+    }
+
     private void RefreshDiffStats()
     {
+        ErrorMessage = null;
         var result = TextDiffService.Compare(Text1, Text2, new TextDiffOptions(IgnoreWhitespace, IgnoreCase));
         if (!result.IsSuccess)
         {
             LineAdditionCount = 0;
             LineDeletionCount = 0;
             LineModificationCount = 0;
+            ErrorMessage = result.Error;
             return;
         }
 
