@@ -5,25 +5,6 @@
 @inject LayoutVM LayoutVM
 <PageTitle>是否公开</PageTitle>
 
-<style>
-    table {
-        width: 80%; /* 设置表格宽度 */
-        border-collapse: collapse; /* 合并边框 */
-        margin: 20px auto;
-        table-layout: fixed; /* 固定表格布局，有助于换行 */
-    }
-
-    th, td {
-        border: 1px solid #ccc;
-        padding: 8px;
-        text-align: left;
-        word-wrap: break-word; /* 主要的换行规则 */
-        overflow-wrap: break-word; /* 现代写法 */
-    }
-
-
-</style>
-
 @if (forecasts == null)
 {
     <p><em>没有登录。或者没有权限</em></p>
@@ -34,7 +15,10 @@ else
     {
         <p>@errorMessage</p>
     }
-    <table class="table">
+    <section class="ui-panel">
+        <h2 class="ui-panel-title">公开状态</h2>
+        <div class="table-responsive">
+        <table class="table table-hover align-middle">
         <thead>
             <tr>
                 <th>Id</th>
@@ -53,16 +37,24 @@ else
                     <td style="font-size:10px">@forecast.Title</td>
                     <td>@forecast.IsPublicVisable</td>
 
-                    <td><button @onclick="()=>UpdateVisable(forecast)">@forecast.IsPublicVisable?"公开":"不公开"</button></td>
+                    <td><button class="btn btn-outline-secondary btn-sm" @onclick="()=>UpdateVisable(forecast)">@forecast.IsPublicVisable?"公开":"不公开"</button></td>
                 </tr>
             }
         </tbody>
-    </table>
-    <button onclick="@NextPage">下一页</button>
-    <button onclick="@PrevPage">上一页</button>
-    <button onclick="@CurrentDay">当天</button>
-    <button onclick="@DeleteAll">删除所有记录</button>
-    <table class="table">
+        </table>
+        </div>
+        <div class="ui-actions">
+            <button class="btn btn-outline-secondary btn-sm" onclick="@NextPage">下一页</button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="@PrevPage">上一页</button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="@CurrentDay">当天</button>
+            <button class="btn btn-danger btn-sm" onclick="@DeleteAll">删除所有记录</button>
+        </div>
+    </section>
+
+    <section class="ui-panel">
+        <h2 class="ui-panel-title">访问日志</h2>
+        <div class="table-responsive">
+    <table class="table table-hover align-middle">
         <thead>
             <tr>
                 <th>ClientIp</th>
@@ -84,6 +76,8 @@ else
             }
         </tbody>
     </table>
+        </div>
+    </section>
 }
 
 @code {

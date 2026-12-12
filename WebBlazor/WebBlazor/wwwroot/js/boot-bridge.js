@@ -25,4 +25,9 @@
             this._ref.invokeMethodAsync('OnWasmReady', source);
         }
     };
+
+    // 兜底：WASM/Test 组件未能通知时也要关闭首屏 loading，避免页面一直被遮罩挡住
+    setTimeout(function () {
+        window.bootBridge.notifyWasmReady('timeout-fallback');
+    }, 8000);
 })();

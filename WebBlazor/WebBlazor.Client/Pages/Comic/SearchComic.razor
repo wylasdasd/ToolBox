@@ -14,7 +14,7 @@
 @layout ClientLayout
 @if (!string.IsNullOrEmpty(alert))
 {
-    <div style="color:red">@alert</div>
+    <div class="ui-alert">@alert</div>
 }
 <Loading @bind-IsLoading="IsLoading" />
 <SearchBox Placeholder="不要搜索名称太模糊漫画，会被别网banIP，本网站内容都是爬别人网站的。请珍惜"

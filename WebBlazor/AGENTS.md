@@ -178,3 +178,10 @@ WASM 构建注意：.NET 11 + SkiaSharp 3.x 原生资产存在异常处理指令
 - `memory-bank/webBlazorArchitecture.md` 或 `cacheArchitecture.md`
 - `memory-bank/activeContext.md` / `progress.md`
 - 本文件（若 Agent 约定有变）
+
+## 界面样式
+
+- 全局设计变量与基础控件样式在 `WebBlazor/wwwroot/css/app.css`（含暗色模式与窄屏侧栏抽屉）。
+- 漫画卡片/章节/阅读器样式在 `WebBlazor.Client/wwwroot/css/comic.css`（追加段以 `--comic-*` 变量为主）。
+- 侧栏与导航在 `WebBlazor.Client/Layout/*.razor.css`；登录/改密卡片在 `WebBlazor/Components/Pages/BLL/*.razor.css`。
+- 首屏 loading 在 `WebBlazor/wwwroot/css/loading.css`，并有 `js/boot-bridge.js` 的 8 秒兜底关闭。
