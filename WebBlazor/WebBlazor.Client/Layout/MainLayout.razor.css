@@ -138,8 +138,13 @@ main {
     }
 }
 
+:root[data-theme="dark"] .top-row {
+    background-color: rgba(23, 32, 51, .92);
+    border-bottom-color: #334155;
+}
+
 @media (prefers-color-scheme: dark) {
-    .top-row {
+    :root:not([data-theme="light"]) .top-row {
         background-color: rgba(23, 32, 51, .92);
         border-bottom-color: #334155;
     }

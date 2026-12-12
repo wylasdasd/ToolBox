@@ -35,8 +35,8 @@ WebBlazor/
 
 | 路由 | 页面 |
 |------|------|
-| `/user/login` | Login → POST `/api/user/login` |
-| `/user/change_password` | ChangePassword |
+| `/`、`/comic/search_comic` | 顶栏账户菜单登录（无独立登录页） |
+| — | 登录与修改密码均已并入顶栏账户菜单 |
 | `/update_user_manage_map` | UpdateUserManageMap |
 
 ## API 摘要

@@ -22,8 +22,8 @@ else
         <thead>
             <tr>
                 <th>Id</th>
-                <td>ComicId</td>
-                <th>title</th>
+                <th>ComicId</th>
+                <th>标题</th>
                 <th>是否公开</th>
                 <th>操作</th>
             </tr>
@@ -34,10 +34,10 @@ else
                 <tr>
                     <td>@forecast.Id</td>
                     <td>@forecast.ComicId</td>
-                    <td style="font-size:10px">@forecast.Title</td>
-                    <td>@forecast.IsPublicVisable</td>
+                    <td class="text-truncate" style="max-width: 22rem" title="@forecast.Title">@forecast.Title</td>
+                    <td><span class="badge @(forecast.IsPublicVisable ? "bg-success" : "bg-secondary")">@(forecast.IsPublicVisable ? "公开" : "不公开")</span></td>
 
-                    <td><button class="btn btn-outline-secondary btn-sm" @onclick="()=>UpdateVisable(forecast)">@forecast.IsPublicVisable?"公开":"不公开"</button></td>
+                    <td><button class="btn btn-outline-secondary btn-sm" @onclick="()=>UpdateVisable(forecast)">@(forecast.IsPublicVisable ? "设为不公开" : "设为公开")</button></td>
                 </tr>
             }
         </tbody>
@@ -58,7 +58,7 @@ else
         <thead>
             <tr>
                 <th>ClientIp</th>
-                <td>UserAgent</td>
+                <th>UserAgent</th>
                 <th>LogId</th>
                 <th>时间</th>
             </tr>

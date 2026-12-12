@@ -1,4 +1,5 @@
-﻿@page "/comic/search_comic"
+﻿@page "/"
+@page "/comic/search_comic"
 @using System.Text.Json
 @using WebBlazor.Shared.Models
 @using System.Net
@@ -17,13 +18,6 @@
     <div class="ui-alert">@alert</div>
 }
 <Loading @bind-IsLoading="IsLoading" />
-<SearchBox Placeholder="不要搜索名称太模糊漫画，会被别网banIP，本网站内容都是爬别人网站的。请珍惜"
-ButtonText="查找"
-OnSearchChanged="@HandleSearch" 
-@bind-SearchTerm="searchComicViewModel.SearchText">
-</SearchBox>
-
-
 @if (searchComicViewModel.MangaDatas!=null)
 {
     <div class="tttt">
@@ -75,10 +69,30 @@ OnSearchChanged="@HandleSearch"
     {
         IsLoading = false;
 
+        var keyword = GetQueryValue(Navigation.Uri, "q");
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            searchComicViewModel.SearchText = keyword;
+            await HandleSearch(new SearchData(keyword, 1));
+            return;
+        }
+
         if (searchComicViewModel.MangaDatas is { Count: > 0 })
             return;
 
         await LoadCollectMangaAsync();
+    }
+
+    private static string GetQueryValue(string url, string key)
+    {
+        var query = url.Split('?', 2).LastOrDefault() ?? string.Empty;
+        foreach (var part in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var pair = part.Split('=', 2);
+            if (pair.Length == 2 && string.Equals(pair[0], key, StringComparison.OrdinalIgnoreCase))
+                return WebUtility.UrlDecode(pair[1]);
+        }
+        return string.Empty;
     }
 
     public async Task NavigateToComic(MangaData mangaData)

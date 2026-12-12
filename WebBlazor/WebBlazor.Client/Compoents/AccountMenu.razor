@@ -1,0 +1,206 @@
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using WebBlazor.Shared.Models
+@using WebBlazor.Shared.Services
+@using WebBlazor.Shared.ViewModels
+@inject RequestService Request
+@inject IStorage Storage
+@inject LayoutVM LayoutVM
+@inject NavigationManager Navigation
+
+<div class="account-menu">
+    <button type="button" class="account-trigger" aria-expanded="@IsOpen" @onclick="ToggleAsync">
+        @if (IsLoggedIn)
+        {
+            <span class="account-avatar">@(string.IsNullOrEmpty(UserName) ? "?" : UserName[..1].ToUpperInvariant())</span>
+            <span class="account-name">@UserName</span>
+        }
+        else
+        {
+            <span class="account-avatar">👤</span>
+            <span class="account-name">登录</span>
+        }
+        <span class="account-caret" aria-hidden="true">▾</span>
+    </button>
+
+    @if (IsOpen)
+    {
+        <div class="account-panel">
+            @if (IsLoggedIn)
+            {
+                <div class="account-panel-title">@(ShowChangePassword ? "修改密码" : "已登录")</div>
+                @if (ShowChangePassword)
+                {
+                    <EditForm Model="@PasswordModel" OnValidSubmit="ChangePasswordAsync">
+                        <div class="mb-2">
+                            <label class="form-label" for="account-old-pass">当前密码</label>
+                            <InputText id="account-old-pass" type="password" class="form-control form-control-sm" @bind-Value="PasswordModel.CurrentPassword" autocomplete="current-password" />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label" for="account-new-pass">新密码</label>
+                            <InputText id="account-new-pass" type="password" class="form-control form-control-sm" @bind-Value="PasswordModel.NewPassword" autocomplete="new-password" />
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label" for="account-confirm-pass">确认新密码</label>
+                            <InputText id="account-confirm-pass" type="password" class="form-control form-control-sm" @bind-Value="PasswordModel.ConfirmNewPassword" autocomplete="new-password" />
+                        </div>
+                        @if (!string.IsNullOrEmpty(Message))
+                        {
+                            <div class="account-message @(PasswordChanged ? "account-message-success" : "")">@Message</div>
+                        }
+                        <div class="account-actions">
+                            <button type="submit" class="btn btn-primary btn-sm">保存</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => ShowChangePassword = false">返回</button>
+                        </div>
+                    </EditForm>
+                }
+                else
+                {
+                    <p class="account-hint">当前账号：@UserName</p>
+                    <div class="account-actions">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="OpenChangePassword">修改密码</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="LogoutAsync">退出登录</button>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="account-panel-title">用户登录</div>
+                <EditForm Model="@Model" OnValidSubmit="LoginAsync">
+                    <div class="mb-2">
+                        <label class="form-label" for="account-user">用户名</label>
+                        <InputText id="account-user" class="form-control form-control-sm" @bind-Value="Model.UserName" autocomplete="username" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="account-pass">密码</label>
+                        <InputText id="account-pass" type="password" class="form-control form-control-sm" @bind-Value="Model.Password" autocomplete="current-password" />
+                    </div>
+                    @if (!string.IsNullOrEmpty(Message))
+                    {
+                        <div class="account-message">@Message</div>
+                    }
+                    <button type="submit" class="btn btn-primary btn-sm w-100">登录</button>
+                </EditForm>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private sealed class LoginForm
+    {
+        public string UserName { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+
+    private readonly LoginForm Model = new();
+    private readonly ChangePasswordModel PasswordModel = new(string.Empty);
+    private bool IsOpen;
+    private bool IsLoggedIn;
+    private bool ShowChangePassword;
+    private bool PasswordChanged;
+    private string UserName = string.Empty;
+    private string? Message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await UserSessionHelper.LoadValidUserAsync(Storage, LayoutVM);
+        IsLoggedIn = user != null;
+        UserName = user?.UserName ?? string.Empty;
+        PasswordModel.UserName = UserName;
+
+        if (Navigation.Uri.Contains("login=1", StringComparison.OrdinalIgnoreCase))
+            IsOpen = true;
+    }
+
+    private Task ToggleAsync()
+    {
+        IsOpen = !IsOpen;
+        Message = null;
+        if (!IsOpen)
+            ShowChangePassword = false;
+        return Task.CompletedTask;
+    }
+
+    private void OpenChangePassword()
+    {
+        ShowChangePassword = true;
+        PasswordChanged = false;
+        Message = null;
+        PasswordModel.UserName = UserName;
+        PasswordModel.CurrentPassword = string.Empty;
+        PasswordModel.NewPassword = string.Empty;
+        PasswordModel.ConfirmNewPassword = string.Empty;
+    }
+
+    private async Task ChangePasswordAsync()
+    {
+        Message = null;
+        PasswordChanged = false;
+
+        if (!string.Equals(PasswordModel.NewPassword, PasswordModel.ConfirmNewPassword, StringComparison.Ordinal))
+        {
+            Message = "两次输入的新密码不一致。";
+            return;
+        }
+
+        var response = await Request.NewPostAsJsonAsync<ChangePasswordModel, UserBS>("/api/user/update_passdata", PasswordModel);
+        if (!response.IsSuccess)
+        {
+            Message = response.Message ?? "修改失败，请重试";
+            return;
+        }
+
+        if (response.Data != null && !string.IsNullOrWhiteSpace(response.Data.Token))
+        {
+            await UserSessionHelper.SaveLoginAsync(Storage, LayoutVM, response.Data, response.Data.Token);
+            UserName = response.Data.UserName;
+        }
+
+        PasswordChanged = true;
+        Message = "密码修改成功！";
+        PasswordModel.CurrentPassword = string.Empty;
+        PasswordModel.NewPassword = string.Empty;
+        PasswordModel.ConfirmNewPassword = string.Empty;
+    }
+
+    private async Task LoginAsync()
+    {
+        Message = null;
+        var loginUser = new UserBS { UserName = Model.UserName, Password = Model.Password };
+        var response = await Request.NewPost<UserBS>("/api/user/login", loginUser);
+        if (!response.IsSuccess || string.IsNullOrWhiteSpace(response.Data))
+        {
+            Message = response.Message ?? "登录失败，请重试";
+            return;
+        }
+
+        await UserSessionHelper.SaveLoginAsync(
+            Storage,
+            LayoutVM,
+            new UserBS { UserName = Model.UserName, Token = response.Data },
+            response.Data);
+
+        IsLoggedIn = true;
+        UserName = Model.UserName;
+        IsOpen = false;
+        Navigation.NavigateTo("/comic/search_comic", forceLoad: true);
+    }
+
+    private async Task LogoutAsync()
+    {
+        try
+        {
+            await Request.NewPost("/api/user/logout", string.Empty);
+        }
+        catch
+        {
+            // 退出时即使接口失败也清理本地会话
+        }
+
+        await UserSessionHelper.ClearAsync(Storage, LayoutVM);
+        IsLoggedIn = false;
+        UserName = string.Empty;
+        IsOpen = false;
+        Navigation.NavigateTo("/comic/search_comic", forceLoad: true);
+    }
+}

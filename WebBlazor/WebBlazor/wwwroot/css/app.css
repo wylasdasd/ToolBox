@@ -11,8 +11,17 @@
     --app-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 8px 24px rgba(15, 23, 42, .06);
 }
 
+:root[data-theme="dark"] {
+    --app-bg: #0f172a;
+    --app-surface: #172033;
+    --app-text: #e2e8f0;
+    --app-muted: #94a3b8;
+    --app-border: #334155;
+    --app-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+}
+
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
         --app-bg: #0f172a;
         --app-surface: #172033;
         --app-text: #e2e8f0;
@@ -163,6 +172,52 @@ h1:focus {
     background-color: rgba(14, 116, 144, .05);
 }
 
+.ui-panel .table th,
+.ui-panel .table td {
+    white-space: nowrap;
+    vertical-align: middle;
+    padding: .55rem .8rem;
+}
+
+.ui-panel .table td.text-truncate {
+    max-width: 24rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ui-panel .table .badge {
+    font-size: .8rem;
+    padding: .35em .7em;
+}
+
+.back {
+    display: flex;
+    justify-content: center;
+    padding-top: 1.5rem;
+}
+
+.change-password-card {
+    max-width: 520px;
+    width: 100%;
+    background-color: var(--app-surface);
+    color: var(--app-text);
+    border: 1px solid var(--app-border);
+    border-radius: 14px;
+    box-shadow: var(--app-shadow);
+    padding: 1.5rem;
+}
+
+.change-password-card .card-header {
+    background: linear-gradient(135deg, var(--app-primary), #1e3a8a);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: .75rem 1rem;
+    margin: -1.5rem -1.5rem 1.25rem;
+    font-weight: 650;
+    text-align: center;
+}
+
 .ui-panel {
     background: var(--app-surface);
     border: 1px solid var(--app-border);
@@ -216,6 +271,67 @@ div[style*="background:red"] {
     margin-bottom: 1rem;
     color: var(--app-text) !important;
     font-size: .9rem;
+}
+
+.top-search {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    flex: 1 1 320px;
+    max-width: 420px;
+    margin: 0 auto;
+    min-width: 0;
+}
+
+.top-search .form-control {
+    min-width: 0;
+    height: 2.15rem;
+}
+
+.top-search .btn {
+    white-space: nowrap;
+}
+
+@media (max-width: 640.98px) {
+    .top-search {
+        flex-basis: 160px;
+        max-width: 200px;
+        margin: 0 .5rem;
+    }
+}
+
+.theme-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-right: auto;
+    padding: 3px;
+    background: rgba(14, 116, 144, .08);
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+}
+
+.theme-switcher button {
+    border: none;
+    background: transparent;
+    color: var(--app-muted);
+    font-size: .78rem;
+    font-weight: 600;
+    padding: .3rem .7rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.theme-switcher button:hover {
+    color: var(--app-primary);
+}
+
+.theme-switcher button.active,
+.theme-switcher button[aria-pressed="true"] {
+    background: var(--app-primary);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(14, 116, 144, .25);
 }
 
 .ui-alert {

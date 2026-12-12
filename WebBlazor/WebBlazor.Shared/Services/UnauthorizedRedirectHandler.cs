@@ -30,11 +30,10 @@ namespace WebBlazor.Shared.Services
             {
                 await UserSessionHelper.ClearAsync(_storage, _layoutVm);
 
-                var path = new Uri(_navigation.Uri, UriKind.Absolute).AbsolutePath.TrimEnd('/');
-                if (string.IsNullOrEmpty(path) || path.Equals("/user/login", StringComparison.OrdinalIgnoreCase))
+                if (_navigation.Uri.Contains("login=1", StringComparison.OrdinalIgnoreCase))
                     return;
 
-                _navigation.NavigateTo("/user/login", replace: true);
+                _navigation.NavigateTo("/?login=1", replace: true);
             }
             finally
             {

@@ -63,7 +63,7 @@ WASM 原生构建需 workload：`wasm-tools`（`WebBlazor.Client` 中 `WasmBuild
 
 ### 2. Blazor 路由 vs API 路由
 
-- 页面：`/user/login`
+- 登录/改密入口：顶栏账户菜单（`/` 或搜索页带 `?login=1` 自动展开），已无独立登录页与改密页
 - 登录 API：`/api/user/login`（**必须** `/api` 前缀，避免 AmbiguousMatchException）
 
 新增 API 时：检查是否已有同路径 `@page`。
@@ -73,7 +73,7 @@ WASM 原生构建需 workload：`wasm-tools`（`WebBlazor.Client` 中 `WasmBuild
 | 模式 | 目录 | 示例 |
 |------|------|------|
 | WASM | `WebBlazor.Client/Pages/` | SearchComic、ShowComic、SeeComicImages |
-| Server | `WebBlazor/Components/Pages/` | Login、ChangePassword、UpdateUserManageMap |
+| Server | `WebBlazor/Components/Pages/` | UpdateUserManageMap、DatabaseBackup（登录/改密在顶栏账户菜单） |
 
 改漫画功能 → 优先改 **Client**；改登录/管理 → **Host Components**。
 
@@ -146,7 +146,7 @@ L3 REST API                       →  仅 L1/L2 未命中
 
 1. 搜索 → 进目录 → 进阅读 → **上一话/下一话**
 2. 阅读页点 **目录** → Network 无重复 `/chaptes`、`/exist_manga`
-3. 登录 `/user/login` → POST `/api/user/login` 返回 200
+3. 顶栏账户菜单登录 → POST `/api/user/login` 返回 200
 4. F5 后目录仍能从 Session 加载
 
 默认账号：`wyl` / `123456`
@@ -185,3 +185,7 @@ WASM 构建注意：.NET 11 + SkiaSharp 3.x 原生资产存在异常处理指令
 - 漫画卡片/章节/阅读器样式在 `WebBlazor.Client/wwwroot/css/comic.css`（追加段以 `--comic-*` 变量为主）。
 - 侧栏与导航在 `WebBlazor.Client/Layout/*.razor.css`；登录/改密卡片在 `WebBlazor/Components/Pages/BLL/*.razor.css`。
 - 首屏 loading 在 `WebBlazor/wwwroot/css/loading.css`，并有 `js/boot-bridge.js` 的 8 秒兜底关闭。
+- 搜索控件在顶栏 `WebBlazor.Client/Compoents/TopSearchBox.razor`，跳转到 `/comic/search_comic?q=...`；
+  搜索页从 query 读取关键词，页面内不再放搜索框。
+- 主题设置：顶栏「自动/浅色/深色」由 `wwwroot/js/theme.js` 写入 localStorage（`app-theme`）并切换
+  `document.documentElement[data-theme]`；CSS 同时支持该属性与系统 `prefers-color-scheme`。

@@ -15,6 +15,19 @@ namespace WebBlazor.Shared.Models
     {
     }
 
+    public class ChangePasswordModel
+    {
+        public ChangePasswordModel(string userName)
+        {
+            UserName = userName;
+        }
+
+        public string UserName { get; set; }
+        public string CurrentPassword { get; set; } = string.Empty;
+        public string NewPassword { get; set; } = string.Empty;
+        public string ConfirmNewPassword { get; set; } = string.Empty;
+    }
+
     public class CollectDTO
     {
         public MangaData mangaData { get; set; } = new();

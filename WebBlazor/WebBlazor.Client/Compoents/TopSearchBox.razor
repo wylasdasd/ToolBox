@@ -1,0 +1,27 @@
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@inject NavigationManager Navigation
+
+<div class="top-search">
+    <input type="search" class="form-control form-control-sm" placeholder="搜索漫画名..." aria-label="搜索漫画"
+           @bind="Keyword" @bind:event="oninput" @onkeydown="OnKeyDown" />
+    <button type="button" class="btn btn-primary btn-sm" @onclick="Search">查找</button>
+</div>
+
+@code {
+    private string Keyword = string.Empty;
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            Search();
+    }
+
+    private void Search()
+    {
+        var keyword = Keyword.Trim();
+        if (keyword.Length < 2)
+            return;
+
+        Navigation.NavigateTo("/comic/search_comic?q=" + Uri.EscapeDataString(keyword), forceLoad: true);
+    }
+}

@@ -9,9 +9,13 @@
 
     <main>
         <div class="top-row px-4">
-            <a href="https://tw.manhuagui.com/" id="userName" target="_blank">
-                <DisplayUserIcon></DisplayUserIcon>
-            </a>
+            <div class="theme-switcher" role="group" aria-label="主题设置">
+                <button type="button" data-theme-option="auto" title="跟随系统" onclick="appTheme.set('auto')">自动</button>
+                <button type="button" data-theme-option="light" title="浅色主题" onclick="appTheme.set('light')">浅色</button>
+                <button type="button" data-theme-option="dark" title="深色主题" onclick="appTheme.set('dark')">深色</button>
+            </div>
+            <TopSearchBox />
+            <AccountMenu />
         </div>
         <link rel="stylesheet" href="/css/comic.css">
         <script type="text/javascript" src="/js/comic.js"></script>
