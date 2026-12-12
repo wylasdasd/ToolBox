@@ -19,7 +19,8 @@ ToolBox/
 ├── Core/                          BLL、Tools、BlazorHelps、ViewModel（WebBlazor 专用）
 ├── WebBlazor/                     ← 你在这里
 │   ├── WebBlazor/                 ASP.NET Core Host
-│   ├── WebBlazor.Client/          WASM 程序集
+│   ├── WebBlazor.Client/          WASM 程序集（只引用 WebBlazor.Shared）
+│   ├── WebBlazor.Shared/          轻量共享层：DTO/VM/IStorage/Request/SkiaCanvas
 │   ├── memory-bank/               架构与缓存文档
 │   └── AGENTS.md                  本文件
 └── Data/SqliteDatabase.db         WebBlazor 专用 SQLite（Host 启动时 InitDB）
@@ -86,7 +87,7 @@ L2 IStorage / SessionStorage      →  漫画数据 24h（ComicCatalogCache.Stor
 L3 REST API                       →  仅 L1/L2 未命中
 ```
 
-- Key 统一用 `ComicCatalogCache.MangaKey(id)` / `ChaptersKey(id)`
+- Key 统一用 `ComicCatalogCache.MangaKey(id)` / `ChaptersKey(id)` / `CanCollectKey(id)`（后者为 bool，24h）
 - ShowComic：`CatalogCache.TryGet` 优先
 - SeeComicImages：`TryGetChapters` 优先，**不要**每话都 GET `/chaptes`
 - 写入 Session 时漫画相关用 **24h** 过期 overload
@@ -112,6 +113,7 @@ L3 REST API                       →  仅 L1/L2 未命中
 | WASM 启动 / DI | `WebBlazor.Client/Program.cs` |
 | 漫画 API | `WebBlazor/WebBlazor/Controllers/ComicController.cs` |
 | 用户 API | `WebBlazor/WebBlazor/Controllers/UserController.cs` |
+| IP 日志 API | `WebBlazor/WebBlazor/Controllers/IpAccessLogController.cs`（Admin） |
 | HTTP 封装 | `Core/Tools/Web/Request.cs` |
 | 带 Token 的请求 | `Core/BlazorHelps/Service/RequestService.cs` |
 | 目录内存缓存 | `WebBlazor.Client/Services/ComicCatalogCache.cs` |
@@ -156,9 +158,18 @@ L3 REST API                       →  仅 L1/L2 未命中
 | `Core/BLL` | 实体、UserInDB、ComicBLL、DTO |
 | `Core/Tools` | Request、SqliteConfig、UseWebSpider |
 | `Core/BlazorHelps` | IStorage、RequestService、Layout、ComponentBase |
-| `Core/ViewModel` | SearchComicViewModel、DisplayChapterVM |
+| `Core/ViewModel` | SearchComicViewModel、DisplayChapterVM（仅 Host） |
+| `WebBlazor.Shared` | WASM + Server 渲染的 Client 组件共用的轻量层 |
 
-WASM Client 仍引用 BLL/ViewModel（体积较大，已知待优化）。
+WASM Client 已**不引用** BLL/ViewModel/BlazorHelps/Tools，改为引用轻量 `WebBlazor/WebBlazor.Shared`（DTO、VM、IStorage/RequestService、SkiaCanvas 辅助）。
+Host 仍用 BLL/ViewModel/Tools，并为 Server 渲染的 Client 组件额外注册 Shared 服务。
+`SIMSUN.TTC` 已改为 Client `wwwroot/fonts/` 下的按需静态资源（仅图表页下载），不再是嵌入资源。
+
+WASM 构建注意：.NET 11 + SkiaSharp 3.x 原生资产存在异常处理指令不匹配。
+已升级到 SkiaSharp **4.159.0**（Client/Shared/Tools 一致），并移除 `WasmEnableExceptionHandling` 覆盖；
+`/charts`、`/BaseCavean` 已在浏览器验证 0 控制台错误。
+若换包后仍报 native/managed 版本不匹配，删除 `WebBlazor.Client/obj/Debug/net11.0/webcil` 后重新构建
+（旧 webcil 程序集会残留 3.119）。
 
 ## 更新文档
 

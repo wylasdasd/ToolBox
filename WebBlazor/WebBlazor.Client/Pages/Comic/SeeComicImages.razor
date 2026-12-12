@@ -1,7 +1,6 @@
 ﻿@page "/comic/chapter_images/{ComicId}/{ChapterId}"
-@using BLL.BLLModels
-@using BLL.ComicBLL
-@using BlazorHelps.Layout
+@using WebBlazor.Shared.Models
+@using WebBlazor.Shared.Layout
 @using Serilog
 @using System.Text
 @using System.Text.Json
@@ -10,7 +9,6 @@
 @inject NavigationManager Navigation
 @inject ComicCatalogCache CatalogCache
 @inherits MyReactiveComponentBase<BaseViewModel>
-@inject DecodeComicData DecodeComicData
 @layout NoNavLayout
 
 <Loading @bind-IsLoading="IsLoading" />
@@ -120,7 +118,7 @@
             var cmdJsRes = await JSRuntime.InvokeAsync<string[]>("eval", pagesParams[3]);
             var dataStr = await JSRuntime.InvokeAsync<string>(
                 "decodeComicWebParam", pagesParams[0], pagesParams[1], pagesParams[2], cmdJsRes, pagesParams[4], new object());
-            string jsonString = DecodeComicData.DecodeComicImgData(dataStr);
+            string jsonString = ComicMetaHelper.DecodeComicImgData(dataStr) ?? string.Empty;
             var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
             imgData = JsonSerializer.Deserialize<ImgData>(jsonString, options);
 

@@ -1,9 +1,7 @@
 ﻿@page "/comic"
 @page "/comic/{ComicId}"
 @page "/comic/{ComicId}/{Title}"
-@using BLL.BLLModels
-@using BLL.ComicBLL
-@using BLL.DTO
+@using WebBlazor.Shared.Models
 @using WebBlazor.Client.Services
 @inherits MyReactiveComponentBase<DisplayChapterVM>
 @rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
@@ -64,7 +62,7 @@
 
         if (CatalogCache.TryGet(ComicId, out var cachedVm, out var cachedCollect))
         {
-            UseWebSpider.RefreshLatestChapterFromChapters(cachedVm.MangaData, cachedVm.Chapters);
+            ComicMetaHelper.RefreshLatestChapterFromChapters(cachedVm.MangaData, cachedVm.Chapters);
             displayVm = cachedVm;
             CanCollect = cachedCollect;
             _loadedComicId = ComicId;
@@ -99,16 +97,44 @@
                 }
                 else
                 {
-                    UseWebSpider.RefreshLatestChapterFromChapters(dc.MangaData, dc.Chapters);
+                    ComicMetaHelper.RefreshLatestChapterFromChapters(dc.MangaData, dc.Chapters);
                 }
 
                 if (CatalogCache.TryGet(ComicId, out _, out var cachedCollectStatus))
+                {
                     CanCollect = cachedCollectStatus;
+                }
                 else
-                    CanCollect = (await Request.NewGetAsync("/manga/exist_manga/" + ComicId)).IsSuccess;
+                {
+                    var storedCollect = await Storage.LoadDataAsync<bool?>(ComicCatalogCache.CanCollectKey(ComicId));
+                    if (storedCollect.HasValue)
+                    {
+                        CanCollect = storedCollect.Value;
+                    }
+                    else
+                    {
+                        var collectResponse = await Request.NewGetAsync("/manga/exist_manga/" + ComicId);
+                        if (collectResponse.IsSuccess)
+                        {
+                            CanCollect = true;
+                            await Storage.SaveDataAsync(ComicCatalogCache.CanCollectKey(ComicId), true, ComicCatalogCache.StorageExpiry);
+                        }
+                        else if (collectResponse.StatusCode == System.Net.HttpStatusCode.NotFound)
+                        {
+                            CanCollect = false;
+                            await Storage.SaveDataAsync(ComicCatalogCache.CanCollectKey(ComicId), false, ComicCatalogCache.StorageExpiry);
+                        }
+                        else
+                        {
+                            // 网络/服务端错误不缓存，避免把误判固化 24 小时
+                            CanCollect = false;
+                        }
+                    }
+                }
 
                 displayVm = dc;
                 CatalogCache.Set(ComicId, dc, CanCollect);
+                await Storage.SaveDataAsync(ComicCatalogCache.CanCollectKey(ComicId), CanCollect, ComicCatalogCache.StorageExpiry);
             }
 
             await LoadReadProgressAsync();
@@ -150,7 +176,10 @@
 
         CanCollect = res.IsSuccess ? !CanCollect : CanCollect;
         if (res.IsSuccess)
+        {
             CatalogCache.SetCanCollect(ComicId, CanCollect);
+            await Storage.SaveDataAsync(ComicCatalogCache.CanCollectKey(ComicId), CanCollect, ComicCatalogCache.StorageExpiry);
+        }
         else
             await JSRuntime.InvokeVoidAsync("alert", res.Message);
 

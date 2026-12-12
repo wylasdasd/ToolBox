@@ -55,7 +55,16 @@ namespace WebBlazor
 
             builder.Services.AddScoped<UserBS>();
             builder.Services.AddScoped<LayoutVM>();
-            builder.Services.AddScoped<IUnauthorizedHandler, WebBlazor.Client.Services.UnauthorizedRedirectHandler>();
+            builder.Services.AddScoped<IUnauthorizedHandler, WebBlazor.Services.UnauthorizedRedirectHandler>();
+
+            // Client 程序集中的组件（如 DisplayUserIcon）由 Server 渲染，需解析轻量共享层服务
+            builder.Services.AddScoped<WebBlazor.Shared.Models.UserBS>();
+            builder.Services.AddScoped<WebBlazor.Shared.ViewModels.LayoutVM>();
+            builder.Services.AddScoped<WebBlazor.Shared.Services.IStorage>(sp =>
+                new WebBlazor.Shared.Services.StorageSession(
+                    sp.GetRequiredService<Blazored.SessionStorage.ISessionStorageService>()));
+            builder.Services.AddScoped<WebBlazor.Shared.Services.IUnauthorizedHandler,
+                WebBlazor.Shared.Services.UnauthorizedRedirectHandler>();
 
             builder.Services.AddBlazoredSessionStorage();
             builder.Services.AddBlazoredLocalStorage();
@@ -97,6 +106,28 @@ namespace WebBlazor
                     client,
                     sp.GetRequiredService<IStorage>(),
                     sp.GetRequiredService<IUnauthorizedHandler>());
+            });
+
+            builder.Services.AddTransient<WebBlazor.Shared.Services.RequestService>(sp =>
+            {
+                var client = sp.GetRequiredService<IHttpClientFactory>().CreateClient("MyApiClient");
+                var navigationManager = sp.GetService<NavigationManager>();
+                if (navigationManager != null)
+                    client.BaseAddress = new Uri(navigationManager.BaseUri);
+                else
+                {
+                    var httpContext = sp.GetService<IHttpContextAccessor>()?.HttpContext;
+                    if (httpContext != null)
+                        client.BaseAddress = new Uri($"{httpContext.Request.Scheme}://{httpContext.Request.Host}/");
+                    else
+                        client.BaseAddress = new Uri(
+                            (builder.Configuration["Application:BaseUrl"] ?? "http://localhost:5169/").TrimEnd('/') + "/");
+                }
+
+                return new WebBlazor.Shared.Services.RequestService(
+                    client,
+                    sp.GetRequiredService<WebBlazor.Shared.Services.IStorage>(),
+                    sp.GetRequiredService<WebBlazor.Shared.Services.IUnauthorizedHandler>());
             });
 
             builder.Services.AddSingleton<SqlSugarClient>(_ => new SqlSugarClient(SqliteConfig.ConnectionSqliteConfig));

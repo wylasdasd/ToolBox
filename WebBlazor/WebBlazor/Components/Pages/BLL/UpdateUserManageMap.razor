@@ -1,9 +1,8 @@
 ﻿@page "/update_user_manage_map"
-@using SqlSugar
 @using Tools.Models
 @attribute [StreamRendering]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
-@inject SqlSugarClient SqlSugarClient
+@inject LayoutVM LayoutVM
 <PageTitle>是否公开</PageTitle>
 
 <style>
@@ -31,6 +30,10 @@
 }
 else
 {
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <p>@errorMessage</p>
+    }
     <table class="table">
         <thead>
             <tr>
@@ -85,25 +88,28 @@ else
 
 @code {
     private PublicVisable[]? forecasts;
-    private IpAccessLog[]? IpAccessLog;
+    private IpAccessLog[] IpAccessLog = [];
+    private string? errorMessage;
     protected override async Task OnInitializedAsync()
     {
+        if (!await UserSessionHelper.IsLoggedInAsync(Storage, LayoutVM))
+            return;
 
-        try
-        {
-            var response = await Request.NewPostAsJsonAsync<string, List<PublicVisable>>("/manga/find_user_manager_mapping", "");
-            if(response.IsSuccess)
-                forecasts = response.Data.ToArray();
-            IpAccessLog =SqlSugarClient.Queryable<IpAccessLog>().OrderByDescending(iterator=>iterator.LogId).Take(50).ToArray(); ;
-            StateHasChanged();
-        }
-        catch (Exception ex)
-        {
-            throw ex;
+        var response = await Request.NewPostAsJsonAsync<string, List<PublicVisable>>("/manga/find_user_manager_mapping", "");
+        if (response.IsSuccess && response.Data != null)
+            forecasts = response.Data.ToArray();
 
-        }
+        await ApplyIpLogsAsync("/api/ip-access-log/top?take=50");
+    }
 
-
+    private async Task ApplyIpLogsAsync(string path)
+    {
+        var response = await Request.NewGetAsync<List<IpAccessLog>>(path);
+        if (response.IsSuccess && response.Data != null)
+            IpAccessLog = response.Data.ToArray();
+        else
+            errorMessage = response.Message;
+        StateHasChanged();
     }
     // 表单提交失败（验证不通过）时的处理方法
     private async Task UpdateVisable(PublicVisable vis)
@@ -136,12 +142,8 @@ else
 
     private async Task NextPage()
     {
- 
-
         CurIndex = CurIndex + 1;
-        IpAccessLog = SqlSugarClient.Queryable<IpAccessLog>().OrderByDescending(iterator => iterator.LogId).ToPageList(CurIndex, 10).ToArray(); 
-        StateHasChanged();
-
+        await ApplyIpLogsAsync($"/api/ip-access-log/page?pageIndex={CurIndex}&pageSize=10");
     }
 
     private async Task PrevPage()
@@ -150,32 +152,25 @@ else
             return;
 
         CurIndex = CurIndex - 1;
-        IpAccessLog = SqlSugarClient.Queryable<IpAccessLog>().OrderByDescending(iterator => iterator.LogId).ToPageList(CurIndex, 10).ToArray();
-        StateHasChanged();
-  
+        await ApplyIpLogsAsync($"/api/ip-access-log/page?pageIndex={CurIndex}&pageSize=10");
     }
 
     private async Task CurrentDay()
     {
-
-        IpAccessLog = SqlSugarClient.Queryable<IpAccessLog>()
-        .Where(it => it.AccessTime.Date == DateTime.UtcNow.Date)
-            .ToArray(); 
-
-        StateHasChanged();
-    
+        await ApplyIpLogsAsync("/api/ip-access-log/today");
     }
 
     private async Task DeleteAll()
     {
+        var response = await Request.NewPost("/api/ip-access-log/delete-all", "");
+        if (!response.IsSuccess)
+        {
+            errorMessage = response.Message;
+            StateHasChanged();
+            return;
+        }
 
-        SqlSugarClient.Deleteable<IpAccessLog>().ExecuteCommand();
-        // .Where(it => it.AccessTime.Date == DateTime.UtcNow.Date)
-        //     .ToArray();
-        IpAccessLog = SqlSugarClient.Queryable<IpAccessLog>().OrderByDescending(iterator => iterator.LogId).ToPageList(CurIndex, 10).ToArray();
-   
-        StateHasChanged();
-
+        await ApplyIpLogsAsync($"/api/ip-access-log/page?pageIndex={CurIndex}&pageSize=10");
     }
 
     private class PublicVisable

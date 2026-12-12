@@ -1,5 +1,4 @@
-﻿using BlazorHelps.Tools;
-using DynamicData;
+﻿using DynamicData;
 using MathNet.Numerics;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -167,14 +166,8 @@ namespace WebBlazor.Client.Compoents
         {
             GC.Collect();
             canvasStyle = $"overflow: hidden; height:{height}px; width:{width}px;";
-            //OperationResource fonts = new OperationResource();
-            //// 模拟异步数据加载，例如调用 API
-            //string fontUrl = "fonts/SIMSUN2.TTC"; // 替换为你字体文件在wwwroot下的路径
-            //var TTCStream = await fonts.GetResource(fontUrl, Http);
-            // 下面更快
-            var TTCStream = LoadResourceService.Resource.GetResourceEmbeddedTranslator("WebBlazor.Client.Resources.SIMSUN.TTC");
-            ChineseTypeface = SKTypeface.FromStream(TTCStream);
-            font = new SKFont(ChineseTypeface, 15);
+            // 该组件当前没有被任何页面引用，中文字体不再随 WASM 主包下载；使用默认字体。
+            font = new SKFont { Size = 15 };
         }
 
         ~RegexText()

@@ -2,8 +2,12 @@ using BlazorHelps.Service;
 using Microsoft.AspNetCore.Components;
 using ViewModel.BussinesViewModels;
 
-namespace WebBlazor.Client.Services
+namespace WebBlazor.Services
 {
+    /// <summary>
+    /// Server 端 RequestService 使用的 401 处理（BlazorHelps.IUnauthorizedHandler）。
+    /// WASM 侧使用 WebBlazor.Shared.Services.UnauthorizedRedirectHandler。
+    /// </summary>
     public class UnauthorizedRedirectHandler : IUnauthorizedHandler
     {
         private static int _handling;
@@ -31,7 +35,8 @@ namespace WebBlazor.Client.Services
             {
                 await UserSessionHelper.ClearAsync(_storage, _layoutVm);
 
-                if (IsLoginPage(_navigation.Uri))
+                var path = new Uri(_navigation.Uri, UriKind.Absolute).AbsolutePath.TrimEnd('/');
+                if (string.IsNullOrEmpty(path) || path.Equals("/user/login", StringComparison.OrdinalIgnoreCase))
                     return;
 
                 _navigation.NavigateTo("/user/login", replace: true);
@@ -40,13 +45,6 @@ namespace WebBlazor.Client.Services
             {
                 Interlocked.Exchange(ref _handling, 0);
             }
-        }
-
-        private static bool IsLoginPage(string uri)
-        {
-            var path = new Uri(uri, UriKind.Absolute).AbsolutePath.TrimEnd('/');
-            return string.IsNullOrEmpty(path)
-                || path.Equals("/user/login", StringComparison.OrdinalIgnoreCase);
         }
     }
 }

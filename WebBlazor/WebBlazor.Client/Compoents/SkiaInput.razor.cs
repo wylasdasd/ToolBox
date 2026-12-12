@@ -1,16 +1,19 @@
-﻿using BlazorHelps.Tools;
-using DynamicData;
+﻿using DynamicData;
 using MathNet.Numerics;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using SkiaSharp;
 using SkiaSharp.Views.Blazor;
+using System.Net.Http;
 using System.Timers;
 
 namespace WebBlazor.Client.Compoents
 {
     public partial class SkiaInput : ComponentBase
     {
+        [Inject] private HttpClient Http { get; set; } = default!;
+        [Inject] private NavigationManager Navigation { get; set; } = default!;
+
         private SKCanvasView canvasView;
 
         private float width = 400;
@@ -161,11 +164,38 @@ namespace WebBlazor.Client.Compoents
                 StrokeWidth = 10,
             };
 
-            var ttcStream = LoadResourceService.Resource.GetResourceEmbeddedTranslator("WebBlazor.Client.Resources.SIMSUN.TTC");
-            ChineseTypeface = SKTypeface.FromStream(ttcStream);
-            font = new SKFont(ChineseTypeface, 15);
+            // 先用默认字体绘制，中文字体按需异步下载（仅访问图表页时才产生 17 MB 流量）
+            font = new SKFont { Size = 15 };
+            _ = EnsureChineseFontAsync();
 
             _skiaInitialized = true;
+        }
+
+        private async Task EnsureChineseFontAsync()
+        {
+            if (!OperatingSystem.IsBrowser() || ChineseTypeface != null)
+                return;
+
+            try
+            {
+                var uri = new Uri(Navigation.BaseUri.TrimEnd('/') + "/fonts/SIMSUN.TTC");
+                var bytes = await Http.GetByteArrayAsync(uri);
+                using var stream = new MemoryStream(bytes);
+                var typeface = SKTypeface.FromStream(stream);
+                if (typeface == null)
+                    return;
+
+                ChineseTypeface = typeface;
+                var newFont = new SKFont(typeface, 15);
+                var oldFont = font;
+                font = newFont;
+                oldFont?.Dispose();
+                canvasView?.Invalidate();
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"中文字体加载失败: {ex.Message}");
+            }
         }
 
         protected override async Task OnInitializedAsync()

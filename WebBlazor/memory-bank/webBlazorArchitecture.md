@@ -12,7 +12,8 @@ WebBlazor/
 │   ├── Controllers/             REST API
 │   ├── Hubs/ComicImagesHub
 │   └── Middleware/
-├── WebBlazor.Client/          WASM
+├── WebBlazor.Shared/          轻量共享层（DTO/VM/IStorage/Request/SkiaCanvas，无重依赖）
+├── WebBlazor.Client/          WASM（只引用 Shared）
 │   ├── Program.cs
 │   ├── Pages/Comic/
 │   ├── Services/

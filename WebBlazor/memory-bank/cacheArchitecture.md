@@ -38,6 +38,7 @@
 |-----|------|--------|--------|
 | `Comic?{comicId}` | `MangaData` | SearchComic | ShowComic |
 | `Comic?{comicId}Chapters` | `List<ChapterData>` | ShowComic、ComicCard、SeeComicImages | ShowComic、SeeComicImages |
+| `Comic?{comicId}CanCollect` | `bool` | ShowComic（加载/收藏成功后） | ShowComic（L1 未命中时） |
 | `manager_user_token` | `string` (JWT) | Login | RequestService |
 | `UserBS` | `UserBS` | Login | Layout / DisplayUserIcon |
 
@@ -76,11 +77,12 @@ OnParametersSetAsync:
   3. 未命中:
      - Load Session MangaKey
      - Chapters ← Cache.TryGetChapters ?? Session ?? GET /chaptes/{id}
-     - CanCollect ← Cache 或 GET /manga/exist_manga/{id}
+     - CanCollect ← Cache.TryGet 的 out 参数 ?? Session CanCollectKey ?? GET /manga/exist_manga/{id}（仅 200/404 写 Session 24h）
      - CatalogCache.Set(...)
 ```
 
-**从阅读页点「目录」**：步骤 2 命中，不请求 `/chaptes` 和 `/exist_manga`。
+**从阅读页点「目录」**：步骤 2 命中，不请求 `/chaptes` 和 `/exist_manga`。  
+**F5 后回目录**：CanCollect 走 Session `CanCollectKey`，同样不发 `/exist_manga`。
 
 ### ComicCard
 
@@ -129,7 +131,7 @@ LoadChapterNavigationAsync:
 
 ## 扩展建议
 
-- 收藏状态 `CanCollect` 可写入 Session，F5 后也可跳过 `/exist_manga`
+- 收藏状态 `CanCollect` 已写入 Session（24h），F5 后跳过 `/exist_manga`
 - 搜索页 `SearchComicViewModel` 已是 Singleton，可视为搜索结果的 L1
 - Server 管理页数据不走此缓存，直连 SqlSugar
 

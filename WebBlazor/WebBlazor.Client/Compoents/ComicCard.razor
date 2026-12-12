@@ -1,6 +1,5 @@
-﻿@using BLL.BLLModels
-@using BLL.ComicBLL
-@using ViewModel.BussinesViewModels
+﻿@using WebBlazor.Shared.Models
+@using WebBlazor.Shared.ViewModels
 @using WebBlazor.Client.Services
 @inherits ReactiveComponentBase<DisplayChapterVM>
 @inject ComicCatalogCache CatalogCache
@@ -139,7 +138,7 @@
         if (ViewModel?.Chapters == null || ViewModel.MangaData == null || ViewModel.Chapters.Count == 0)
             return;
 
-        UseWebSpider.RefreshLatestChapterFromChapters(ViewModel.MangaData, ViewModel.Chapters);
+        ComicMetaHelper.RefreshLatestChapterFromChapters(ViewModel.MangaData, ViewModel.Chapters);
 
         ChapterCate = ViewModel.Chapters.OrderByDescending(s => s.Index).ThenBy(s => s.Type).GroupBy(p => p.Type);
         if (!ChapterCate.Any())

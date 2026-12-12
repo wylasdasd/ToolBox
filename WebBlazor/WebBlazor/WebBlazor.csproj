@@ -20,22 +20,20 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Remove="wwwroot\fonts\SIMSUN.TTC" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="wwwroot\fonts\SIMSUN.TTC" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\WebBlazor.Client\WebBlazor.Client.csproj" />
+    <ProjectReference Include="..\WebBlazor.Shared\WebBlazor.Shared.csproj" />
     <ProjectReference Include="..\..\Core\BLL\BLL.csproj" />
+    <ProjectReference Include="..\..\Core\ViewModel\ViewModel.csproj" />
     <ProjectReference Include="..\..\Core\Tools\Tools.csproj" />
+    <PackageReference Include="AngleSharp" Version="1.11.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+    <PackageReference Include="MySqlConnector" Version="3.0.0" />
     <PackageReference Include="Rougamo.Extensions.DependencyInjection.Microsoft" Version="9.0.0" />
     <PackageReference Include="Rougamo.Fody" Version="5.0.0" />
     <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>
 

@@ -1,5 +1,5 @@
-using BLL.BLLModels;
-using ViewModel.BussinesViewModels;
+using WebBlazor.Shared.Models;
+using WebBlazor.Shared.ViewModels;
 
 namespace WebBlazor.Client.Services
 {
@@ -15,6 +15,8 @@ namespace WebBlazor.Client.Services
         public static string MangaKey(string comicId) => $"Comic?{comicId}";
 
         public static string ChaptersKey(string comicId) => $"Comic?{comicId}Chapters";
+
+        public static string CanCollectKey(string comicId) => $"Comic?{comicId}CanCollect";
 
         private sealed class Entry
         {

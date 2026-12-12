@@ -1,11 +1,9 @@
 using Blazored.LocalStorage;
 using Blazored.SessionStorage;
-using BlazorHelps.Service;
-using BLL.ComicBLL;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
-using Tools.Web;
-using ViewModel.BussinesViewModels;
+using WebBlazor.Shared.Services;
+using WebBlazor.Shared.ViewModels;
 using WebBlazor.Client.Services;
 
 namespace WebBlazor.Client
@@ -24,7 +22,6 @@ namespace WebBlazor.Client
 
             builder.Services.AddBlazoredSessionStorageAsSingleton();
             builder.Services.AddBlazoredLocalStorageAsSingleton();
-            builder.Services.AddSingleton<DecodeComicData>();
 
             builder.Services.AddSingleton<IStorage>(serviceProvider =>
             {

@@ -2,7 +2,7 @@
 using SkiaSharp;
 using SkiaSharp.Views.Blazor;
 using System.Timers;
-using Tools.SkiaCanvas;
+using WebBlazor.Shared.SkiaCanvas;
 
 namespace WebBlazor.Client.Compoents
 {

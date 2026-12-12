@@ -19,22 +19,15 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Resources\SIMSUN.TTC" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
-    <PackageReference Include="Rougamo.Fody" Version="5.0.0" />
-    <PackageReference Include="SkiaSharp" Version="3.119.0" />
-    <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="3.119.0" />
-    <PackageReference Include="SkiaSharp.Views.Blazor" Version="3.119.0" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.Views.Blazor" Version="4.159.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Core\BlazorHelps\BlazorHelps.csproj" />
-    <ProjectReference Include="..\..\Core\BLL\BLL.csproj" />
-    <ProjectReference Include="..\..\Core\ViewModel\ViewModel.csproj" />
+    <ProjectReference Include="..\WebBlazor.Shared\WebBlazor.Shared.csproj" />
   </ItemGroup>
 
 </Project>
