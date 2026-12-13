@@ -19,7 +19,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8780
       Database__Path: /app/data/SqliteDatabase.db
-      Application__BaseUrl: http://localhost:8780/
+      Application__BaseUrl: ${WEBBLAZOR_BASE_URL:-http://localhost:8780/}
     volumes:
       - webblazor-data:/app/data
       - webblazor-logs:/app/logs

@@ -86,19 +86,25 @@ dotnet run --project WebBlazor/WebBlazor/WebBlazor.csproj
 
 相关文件：`Dockerfile`、`docker-compose.yml`、`.dockerignore`。容器内监听 `8080`，宿主机默认映射 `18488`（可通过环境变量 `TOOLBOX_WEB_PORT` 修改）。`ToolBox.Web.csproj` 含 `<RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>`；Docker 构建时 **不要** 对 `dotnet publish` 使用 `--no-restore`，否则 .NET 11 可能缺少 `_framework/blazor.web.js` 导致静态资源 404。
 
-**发布到远程机器（SSH + 镜像搬运，无需镜像仓库）**
+**发布到远程机器**
 
-本机 Docker Desktop 构建镜像，通过 SSH/SCP 传到远程后启动。前提：远程机器已装 Docker Engine + Compose 插件，放行 `18488` / `8780`，本机可免密 SSH 登录。
+本地构建好镜像后，把镜像和 `docker-compose.remote.yml`（不含 `build` 段，远程不需要源码）放到远程机器，再执行：
 
-```powershell
-.\scripts\deploy-remote.ps1 -Server user@192.168.1.50
-.\scripts\deploy-remote.ps1 -Server user@host -SshPort 2222 -RemoteDir /srv/toolbox
-.\scripts\deploy-remote.ps1 -Server user@host -SkipImages   # 远程镜像已是最新，只重启
-.\scripts\deploy-remote.ps1 -Server user@host -Logs
-.\scripts\deploy-remote.ps1 -Server user@host -Down
+```bash
+docker compose up -d
 ```
 
-脚本会构建两个镜像、`docker save` + `scp` + 远程 `docker load`，再把 `docker-compose.remote.yml` 作为远程的 `docker-compose.yml` 上传并 `docker compose up -d`。远程专用 compose 不含 `build` 段，因此远程不需要源码。WebBlazor 的 SQLite 数据由命名卷持久化，重复部署不会覆盖已有数据。Docker Desktop 本身没有一键发布到任意服务器的按钮，这里用的是它的 `docker` / `docker compose` CLI。
+端口由 `TOOLBOX_WEB_PORT` / `WEBBLAZOR_WEB_PORT` 控制；WebBlazor 对外地址用 `WEBBLAZOR_BASE_URL` 指定，例如：
+
+```bash
+WEBBLAZOR_BASE_URL=https://tool.example.com/ docker compose up -d
+```
+
+WebBlazor 的 SQLite 数据由命名卷持久化，重复部署不会覆盖已有数据。
+
+也可以用 `.\scripts\export-docker.ps1` 生成离线部署包到 `publish/docker`（包含 `images.tar`、远程 compose、`deploy.sh` 和说明），把整个文件夹拷到远程后执行 `bash deploy.sh` 即可，不需要 SSH 或镜像仓库。
+
+> 注意：从别的机器用 `http://IP:8780` 访问 WebBlazor 时，浏览器会因为非安全上下文缺少 `crypto.subtle`，导致 WASM 无法启动、页面卡在「wasm 加载中」。正式部署应使用 HTTPS（例如 Cloudflare 域名）；临时调试可用 SSH 端口转发后访问 `http://localhost:本地端口`。
 
 **整个解决方案**
 
