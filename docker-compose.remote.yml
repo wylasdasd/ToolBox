@@ -1,0 +1,30 @@
+# 远程部署专用：镜像已通过 docker save/load 或镜像仓库提供到远程机器，不在远程构建。
+# 用法：scp 到远程后重命名为 docker-compose.yml，再执行 docker compose up -d
+services:
+  toolbox-web:
+    image: toolbox-web:latest
+    ports:
+      - "${TOOLBOX_WEB_PORT:-18488}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      App__DisableHttpsRedirection: "true"
+    restart: unless-stopped
+
+  webblazor:
+    image: webblazor:latest
+    ports:
+      - "${WEBBLAZOR_WEB_PORT:-8780}:8780"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8780
+      Database__Path: /app/data/SqliteDatabase.db
+      Application__BaseUrl: http://localhost:8780/
+    volumes:
+      - webblazor-data:/app/data
+      - webblazor-logs:/app/logs
+    restart: unless-stopped
+
+volumes:
+  webblazor-data:
+  webblazor-logs:

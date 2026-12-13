@@ -33,6 +33,12 @@ RUN dotnet publish WebBlazor.csproj \
     /p:BaseOutputPath=/tmp/build/ \
     /p:WasmBuildNative=true
 
+# SkiaSharp / SQLitePCLRaw 会发布全部 RID 的原生资产（含数百 MB 的 Windows PDB）。
+# Linux 容器只需 linux-x64（及 musl 变体），WASM 运行时在 wwwroot/_framework，不在这里。
+RUN find /app/publish/runtimes -mindepth 1 -maxdepth 1 -type d \
+        ! -name 'linux-x64' ! -name 'linux-musl-x64' -exec rm -rf {} + \
+    && find /app/publish/runtimes -name '*.pdb' -delete
+
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app
 
