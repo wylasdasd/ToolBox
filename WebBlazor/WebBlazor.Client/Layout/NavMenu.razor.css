@@ -24,6 +24,38 @@
     font-size: 1.1rem;
 }
 
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.6rem;
+    padding-left: 0;
+}
+
+.sidebar-brand-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.sidebar-brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+
+.sidebar-brand-title {
+    font-weight: 600;
+    font-size: 1rem;
+}
+
+.sidebar-brand-sub {
+    font-size: 0.72rem;
+    opacity: 0.8;
+}
+
 .bi {
     display: inline-block;
     position: relative;
